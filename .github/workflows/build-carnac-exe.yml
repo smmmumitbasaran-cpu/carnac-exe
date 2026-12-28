@@ -1,134 +1,106 @@
-steps:
-  - name: Dosyalari Al
-    uses: actions/checkout@v4
+name: CARNAC EXE Derle
 
-  - name: Node.js Hazirla
-    uses: actions/setup-node@v4
-    with:
-      node-version: 20
+on:
+  push:
+    branches: [ main ]
+  workflow_dispatch:
 
-  - name: HTML ve Electron Dosyalarini Hazirla
-    shell: bash
-    run: |
-      if [ ! -f "index.html" ]; then
-        if [ -f "ozel_sohbet.html" ]; then
-          cp ozel_sohbet.html index.html
-        else
-          echo "HATA: Depoda index.html veya ozel_sohbet.html bulunamadi!"
-          exit 1
-        fi
-      fi
+jobs:
+  build:
+    runs-on: windows-latest
 
-      cat << 'EOF' > package.json
-      {
-        "name": "carnac-desktop",
-        "version": "1.0.0",
-        "description": "CARNAC Saydam Sesli ve Yazili Sohbet",
-        "main": "main.js",
-        "scripts": {
-          "start": "electron .",
-          "build": "electron-builder --win portable"
-        },
-        "build": {
-          "appId": "com.carnac.sohbet",
-          "productName": "CARNAC",
-          "win": {
-            "target": "portable"
-          },
-          "portable": {
-            "artifactName": "CARNAC.exe"
-          }
-        },
-        "devDependencies": {
-          "electron": "^31.0.0",
-          "electron-builder": "^24.13.3"
-        }
-      }
-      EOF
+    steps:
+      - name: Dosyalari Al
+        uses: actions/checkout@v4
 
-      cat << 'EOF' > preload.js
-      const { contextBridge, ipcRenderer } = require('electron');
+      - name: Node.js Hazirla
+        uses: actions/setup-node@v4
+        with:
+          node-version: 20
 
-      contextBridge.exposeInMainWorld('carnacDesktop', {
-        isElectron: true,
-        minimize: () => ipcRenderer.send('win-min'),
-        maximize: () => ipcRenderer.send('win-max'),
-        close: () => ipcRenderer.send('win-close'),
-        setAlwaysOnTop: (flag) => ipcRenderer.send('win-top', Boolean(flag))
-      });
-      EOF
-
-      cat << 'EOF' > main.js
-      const { app, BrowserWindow, ipcMain, session, desktopCapturer } = require('electron');
-      const path = require('path');
-
-      function createWindow() {
-        const win = new BrowserWindow({
-          width: 1180,
-          height: 760,
-          minWidth: 420,
-          minHeight: 540,
-          transparent: true,
-          frame: false,
-          backgroundColor: '#00000000',
-          hasShadow: false,
-          resizable: true,
-          webPreferences: {
-            preload: path.join(__dirname, 'preload.js'),
-            contextIsolation: true,
-            nodeIntegration: false
-          }
-        });
-
-        session.defaultSession.setPermissionRequestHandler((webContents, permission, callback) => {
-          callback(true);
-        });
-
-        session.defaultSession.setDisplayMediaRequestHandler((request, callback) => {
-          desktopCapturer.getSources({ types: ['screen'] })
-            .then((sources) => {
-              if (sources.length) {
-                callback({ video: sources[0], audio: 'loopback' });
-              } else {
-                callback({});
+      - name: Electron Dosyalarini Hazirla
+        shell: bash
+        run: |
+          cat << 'EOF' > package.json
+          {
+            "name": "carnac",
+            "version": "1.0.0",
+            "main": "main.js",
+            "scripts": {
+              "dist": "electron-builder --win portable"
+            },
+            "build": {
+              "appId": "com.carnac.app",
+              "productName": "CARNAC",
+              "win": {
+                "target": "portable"
+              },
+              "portable": {
+                "artifactName": "CARNAC.exe"
               }
-            })
-            .catch(() => callback({}));
-        });
+            }
+          }
+          EOF
 
-        win.loadFile('index.html');
+          cat << 'EOF' > preload.js
+          const { contextBridge, ipcRenderer } = require('electron');
+          contextBridge.exposeInMainWorld('electronAPI', {
+            minimize: () => ipcRenderer.send('win-minimize'),
+            maximize: () => ipcRenderer.send('win-maximize'),
+            close: () => ipcRenderer.send('win-close'),
+            togglePin: () => ipcRenderer.invoke('win-toggle-pin')
+          });
+          EOF
 
-        ipcMain.on('win-min', () => win.minimize());
-        ipcMain.on('win-max', () => {
-          if (win.isMaximized()) win.unmaximize();
-          else win.maximize();
-        });
-        ipcMain.on('win-close', () => win.close());
-        ipcMain.on('win-top', (event, flag) => {
-          win.setAlwaysOnTop(Boolean(flag), 'screen-saver');
-        });
-      }
+          cat << 'EOF' > main.js
+          const { app, BrowserWindow, ipcMain } = require('electron');
+          const path = require('path');
 
-      app.whenReady().then(() => {
-        createWindow();
-        app.on('activate', () => {
-          if (BrowserWindow.getAllWindows().length === 0) createWindow();
-        });
-      });
+          let win;
+          function createWindow() {
+            win = new BrowserWindow({
+              width: 1180,
+              height: 760,
+              minWidth: 800,
+              minHeight: 560,
+              frame: false,
+              transparent: true,
+              backgroundColor: '#00000000',
+              hasShadow: false,
+              webPreferences: {
+                preload: path.join(__dirname, 'preload.js'),
+                contextIsolation: true,
+                nodeIntegration: false
+              }
+            });
+            win.loadFile('index.html');
+          }
 
-      app.on('window-all-closed', () => {
-        if (process.platform !== 'darwin') app.quit();
-      });
-      EOF
+          app.whenReady().then(createWindow);
+          app.on('window-all-closed', () => { if (process.platform !== 'darwin') app.quit(); });
 
-  - name: Paketleri Kur ve CARNAC.exe Derle
-    shell: bash
-    run: |
-      npm install
-      npm run build
+          ipcMain.on('win-minimize', () => win && win.minimize());
+          ipcMain.on('win-maximize', () => {
+            if (!win) return;
+            win.isMaximized() ? win.unmaximize() : win.maximize();
+          });
+          ipcMain.on('win-close', () => win && win.close());
+          ipcMain.handle('win-toggle-pin', () => {
+            if (!win) return false;
+            const next = !win.isAlwaysOnTop();
+            win.setAlwaysOnTop(next, 'screen-saver');
+            return next;
+          });
+          EOF
 
-  - name: CARNAC.exe Dosyasini Indirmeye Hazirla
-    uses: actions/upload-artifact@v4
-    with:
-      name: CARNAC-Windows-EXE
-      path: dist/CARNAC.exe
+      - name: Paketleri Kur ve EXE Derle
+        shell: bash
+        run: |
+          npm install --save-dev electron electron-builder
+          npm run dist
+
+      - name: CARNAC.exe Yukle
+        uses: actions/upload-artifact@v4
+        with:
+          name: CARNAC-Windows-EXE
+          path: dist/CARNAC.exe
