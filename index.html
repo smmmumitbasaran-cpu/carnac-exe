@@ -1,0 +1,3993 @@
+<!DOCTYPE html>
+<html lang="tr">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover">
+    <meta name="apple-mobile-web-app-capable" content="yes">
+    <meta name="apple-mobile-web-app-status-bar-style" content="default">
+    <meta name="apple-mobile-web-app-title" content="CARNAC">
+    <title>CARNAC — Sesli & Yazılı Sohbet</title>
+
+    <!-- Firebase v10.12.2 Compat SDK -->
+    <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-app-compat.js"></script>
+    <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore-compat.js"></script>
+
+    <style>
+        /* ==================== APPLE / macOS LIGHT MODE TASARIM SİSTEMİ ==================== */
+        :root {
+            --bg-app: #f5f5f7;
+            --bg-sidebar: rgba(242, 242, 247, 0.86);
+            --bg-surface: rgba(255, 255, 255, 0.88);
+            --bg-solid: #ffffff;
+            --bg-elevated: #ececf1;
+            --bg-hover: rgba(0, 0, 0, 0.05);
+            --bg-active: rgba(0, 122, 255, 0.12);
+            --border: rgba(0, 0, 0, 0.09);
+            --border-strong: rgba(0, 0, 0, 0.15);
+
+            --text-primary: #1d1d1f;
+            --text-secondary: #6e6e73;
+            --text-muted: #8e8e93;
+
+            --apple-blue: #007aff;
+            --apple-blue-hover: #0066d6;
+            --apple-green: #34c759;
+            --apple-red: #ff3b30;
+            --apple-red-hover: #e02d23;
+            --apple-gold: #d98200;
+            --apple-gold-bg: rgba(255, 159, 10, 0.14);
+
+            --shadow-sm: 0 2px 8px rgba(0, 0, 0, 0.06);
+            --shadow-md: 0 10px 30px rgba(0, 0, 0, 0.1);
+            --shadow-lg: 0 20px 50px rgba(0, 0, 0, 0.16);
+            --radius-sm: 10px;
+            --radius-md: 14px;
+            --radius-lg: 20px;
+            --font-sans: -apple-system, BlinkMacSystemFont, "SF Pro Text", "SF Pro Display", "Helvetica Neue", Arial, sans-serif;
+        }
+
+        * {
+            box-sizing: border-box;
+            margin: 0;
+            padding: 0;
+            -webkit-tap-highlight-color: transparent;
+        }
+
+        html, body {
+            width: 100%;
+            height: 100%;
+            overflow: hidden;
+            background: var(--bg-app);
+            color: var(--text-primary);
+            font-family: var(--font-sans);
+            font-size: 14px;
+            line-height: 1.45;
+            -webkit-font-smoothing: antialiased;
+        }
+
+        button, input, select {
+            font-family: inherit;
+            color: inherit;
+        }
+
+        input, select {
+            font-size: 16px;
+        }
+
+        .hidden {
+            display: none !important;
+        }
+
+        /* İnce macOS kaydırma çubuğu */
+        ::-webkit-scrollbar {
+            width: 6px;
+            height: 6px;
+        }
+        ::-webkit-scrollbar-track {
+            background: transparent;
+        }
+        ::-webkit-scrollbar-thumb {
+            background: rgba(0, 0, 0, 0.16);
+            border-radius: 99px;
+        }
+        ::-webkit-scrollbar-thumb:hover {
+            background: rgba(0, 0, 0, 0.28);
+        }
+
+        /* ==================== macOS TRAFİK IŞIKLARI ==================== */
+        .mac-lights {
+            display: inline-flex;
+            align-items: center;
+            gap: 7px;
+            flex-shrink: 0;
+        }
+
+        .mac-dot {
+            width: 12px;
+            height: 12px;
+            border-radius: 50%;
+            border: 0.5px solid rgba(0, 0, 0, 0.14);
+            display: inline-flex;
+            align-items: center;
+            justify-content: center;
+            padding: 0;
+            flex-shrink: 0;
+            position: relative;
+            transition: transform 0.15s ease, filter 0.15s ease;
+        }
+
+        .mac-dot-red {
+            background: #ff5f57;
+            cursor: pointer;
+            color: rgba(77, 0, 0, 0);
+            font-size: 10px;
+            font-weight: 800;
+            line-height: 1;
+        }
+        .mac-dot-red:hover {
+            color: rgba(77, 0, 0, 0.85);
+            filter: brightness(0.95);
+        }
+        .mac-dot-red:active {
+            transform: scale(0.9);
+        }
+        .mac-dot-yellow {
+            background: #febc2e;
+        }
+        .mac-dot-green {
+            background: #28c840;
+        }
+
+        /* ==================== GİRİŞ EKRANI ==================== */
+        #loginScreen {
+            width: 100%;
+            height: 100%;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            padding: 20px;
+            background: radial-gradient(circle at 20% 20%, rgba(0, 122, 255, 0.1), transparent 45%),
+                        radial-gradient(circle at 80% 80%, rgba(52, 199, 89, 0.08), transparent 45%),
+                        var(--bg-app);
+            overflow-y: auto;
+        }
+
+        .login-card {
+            width: 100%;
+            max-width: 400px;
+            background: var(--bg-surface);
+            backdrop-filter: blur(24px);
+            -webkit-backdrop-filter: blur(24px);
+            border: 1px solid var(--border);
+            border-radius: 24px;
+            box-shadow: var(--shadow-lg);
+            overflow: hidden;
+        }
+
+        .login-titlebar {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            padding: 14px 18px;
+            border-bottom: 1px solid var(--border);
+            background: rgba(255, 255, 255, 0.65);
+        }
+
+        .login-titlebar-label {
+            font-size: 12px;
+            font-weight: 600;
+            color: var(--text-secondary);
+            letter-spacing: 0.4px;
+        }
+
+        .login-body {
+            padding: 26px 24px 24px;
+        }
+
+        .brand-logo {
+            width: 58px;
+            height: 58px;
+            border-radius: 16px;
+            background: linear-gradient(135deg, #007aff, #5856d6);
+            color: #fff;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            margin: 0 auto 14px;
+            box-shadow: 0 8px 20px rgba(0, 122, 255, 0.28);
+        }
+
+        .login-title {
+            text-align: center;
+            font-size: 24px;
+            font-weight: 700;
+            letter-spacing: -0.4px;
+            color: var(--text-primary);
+        }
+
+        .login-sub {
+            text-align: center;
+            font-size: 13px;
+            color: var(--text-secondary);
+            margin-top: 4px;
+            margin-bottom: 22px;
+        }
+
+        .form-group {
+            margin-bottom: 14px;
+        }
+
+        .form-label {
+            display: block;
+            font-size: 11px;
+            font-weight: 600;
+            text-transform: uppercase;
+            letter-spacing: 0.5px;
+            color: var(--text-secondary);
+            margin-bottom: 6px;
+            padding-left: 2px;
+        }
+
+        .mac-input {
+            width: 100%;
+            background: rgba(0, 0, 0, 0.045);
+            border: 1px solid var(--border);
+            border-radius: 12px;
+            padding: 11px 14px;
+            color: var(--text-primary);
+            outline: none;
+            transition: border-color 0.15s ease, background 0.15s ease, box-shadow 0.15s ease;
+        }
+
+        .mac-input:focus {
+            background: #fff;
+            border-color: var(--apple-blue);
+            box-shadow: 0 0 0 3px rgba(0, 122, 255, 0.16);
+        }
+
+        .color-picker-row {
+            display: flex;
+            align-items: center;
+            gap: 10px;
+            flex-wrap: wrap;
+        }
+
+        .color-swatch {
+            width: 28px;
+            height: 28px;
+            border-radius: 50%;
+            border: 2px solid transparent;
+            cursor: pointer;
+            transition: transform 0.15s ease, box-shadow 0.15s ease;
+            flex-shrink: 0;
+        }
+        .color-swatch.selected {
+            transform: scale(1.14);
+            box-shadow: 0 0 0 2px #fff, 0 0 0 4px var(--apple-blue);
+        }
+
+        .login-error {
+            background: rgba(255, 59, 48, 0.1);
+            border: 1px solid rgba(255, 59, 48, 0.25);
+            color: #c72219;
+            font-size: 12.5px;
+            font-weight: 500;
+            padding: 9px 12px;
+            border-radius: 10px;
+            margin-bottom: 14px;
+        }
+
+        .btn-primary {
+            width: 100%;
+            height: 44px;
+            border: none;
+            border-radius: 12px;
+            background: var(--apple-blue);
+            color: #fff;
+            font-size: 15px;
+            font-weight: 600;
+            cursor: pointer;
+            display: inline-flex;
+            align-items: center;
+            justify-content: center;
+            gap: 8px;
+            box-shadow: 0 4px 14px rgba(0, 122, 255, 0.28);
+            transition: background 0.15s ease, transform 0.12s ease;
+        }
+        .btn-primary:hover {
+            background: var(--apple-blue-hover);
+        }
+        .btn-primary:active {
+            transform: scale(0.98);
+        }
+
+        .btn-secondary {
+            height: 36px;
+            padding: 0 14px;
+            border: 1px solid var(--border-strong);
+            border-radius: 10px;
+            background: var(--bg-solid);
+            color: var(--text-primary);
+            font-size: 13px;
+            font-weight: 600;
+            cursor: pointer;
+            display: inline-flex;
+            align-items: center;
+            justify-content: center;
+            gap: 6px;
+            transition: background 0.15s ease, transform 0.12s ease;
+        }
+        .btn-secondary:hover {
+            background: var(--bg-elevated);
+        }
+        .btn-secondary:active {
+            transform: scale(0.97);
+        }
+
+        .btn-danger {
+            height: 36px;
+            padding: 0 14px;
+            border: none;
+            border-radius: 10px;
+            background: rgba(255, 59, 48, 0.12);
+            color: var(--apple-red);
+            font-size: 13px;
+            font-weight: 600;
+            cursor: pointer;
+            display: inline-flex;
+            align-items: center;
+            justify-content: center;
+            gap: 6px;
+            transition: background 0.15s ease;
+        }
+        .btn-danger:hover {
+            background: rgba(255, 59, 48, 0.2);
+        }
+
+        /* ==================== ANA UYGULAMA DÜZENİ ==================== */
+        #appScreen {
+            width: 100%;
+            height: 100%;
+            display: flex;
+            position: relative;
+            background: var(--bg-app);
+        }
+
+        /* Sol Kanal Menüsü */
+        .sidebar {
+            width: 268px;
+            flex-shrink: 0;
+            height: 100%;
+            display: flex;
+            flex-direction: column;
+            background: var(--bg-sidebar);
+            backdrop-filter: blur(22px);
+            -webkit-backdrop-filter: blur(22px);
+            border-right: 1px solid var(--border);
+            z-index: 40;
+            transition: transform 0.25s cubic-bezier(0.22, 1, 0.36, 1);
+        }
+
+        .sidebar-header {
+            height: 56px;
+            padding: 0 14px;
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            gap: 10px;
+            border-bottom: 1px solid var(--border);
+            flex-shrink: 0;
+        }
+
+        .server-title-wrap {
+            display: flex;
+            align-items: center;
+            gap: 10px;
+            min-width: 0;
+        }
+
+        .server-name {
+            font-size: 15px;
+            font-weight: 700;
+            letter-spacing: -0.2px;
+            white-space: nowrap;
+            overflow: hidden;
+            text-overflow: ellipsis;
+        }
+
+        .server-lock-pill {
+            font-size: 11px;
+            font-weight: 600;
+            padding: 2px 7px;
+            border-radius: 99px;
+            background: rgba(255, 59, 48, 0.12);
+            color: var(--apple-red);
+            flex-shrink: 0;
+        }
+
+        .sidebar-scroll {
+            flex: 1;
+            overflow-y: auto;
+            padding: 12px 10px;
+        }
+
+        .section-header {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            padding: 6px 8px;
+            margin-top: 6px;
+        }
+
+        .section-title {
+            font-size: 11px;
+            font-weight: 700;
+            text-transform: uppercase;
+            letter-spacing: 0.6px;
+            color: var(--text-muted);
+        }
+
+        .tiny-icon-btn {
+            width: 24px;
+            height: 24px;
+            border-radius: 7px;
+            border: none;
+            background: transparent;
+            color: var(--text-secondary);
+            display: inline-flex;
+            align-items: center;
+            justify-content: center;
+            cursor: pointer;
+            flex-shrink: 0;
+            transition: background 0.15s ease, color 0.15s ease;
+        }
+        .tiny-icon-btn:hover {
+            background: var(--bg-hover);
+            color: var(--text-primary);
+        }
+        .tiny-icon-btn.danger:hover {
+            background: rgba(255, 59, 48, 0.12);
+            color: var(--apple-red);
+        }
+
+        .channel-item {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            gap: 6px;
+            padding: 8px 10px;
+            border-radius: 10px;
+            cursor: pointer;
+            color: var(--text-secondary);
+            font-weight: 500;
+            margin-bottom: 2px;
+            transition: background 0.15s ease, color 0.15s ease;
+        }
+
+        .channel-item:hover {
+            background: var(--bg-hover);
+            color: var(--text-primary);
+        }
+
+        .channel-item.active {
+            background: var(--bg-active);
+            color: var(--apple-blue);
+            font-weight: 600;
+        }
+
+        .channel-left {
+            display: flex;
+            align-items: center;
+            gap: 8px;
+            min-width: 0;
+            flex: 1;
+        }
+
+        .channel-name {
+            white-space: nowrap;
+            overflow: hidden;
+            text-overflow: ellipsis;
+            font-size: 14px;
+        }
+
+        .channel-actions {
+            display: inline-flex;
+            align-items: center;
+            gap: 2px;
+            flex-shrink: 0;
+        }
+
+        .voice-sublist {
+            padding-left: 24px;
+            margin-bottom: 6px;
+        }
+
+        .voice-sub-member {
+            display: flex;
+            align-items: center;
+            gap: 8px;
+            padding: 5px 8px;
+            border-radius: 8px;
+            cursor: pointer;
+            font-size: 13px;
+            color: var(--text-primary);
+            transition: background 0.15s ease;
+        }
+        .voice-sub-member:hover {
+            background: var(--bg-hover);
+        }
+
+        .mini-avatar {
+            width: 24px;
+            height: 24px;
+            border-radius: 50%;
+            color: #fff;
+            font-size: 11px;
+            font-weight: 700;
+            display: inline-flex;
+            align-items: center;
+            justify-content: center;
+            flex-shrink: 0;
+            border: 2px solid transparent;
+            transition: border-color 0.15s ease, box-shadow 0.15s ease;
+        }
+        .mini-avatar.speaking {
+            border-color: var(--apple-green);
+            box-shadow: 0 0 0 2px rgba(52, 199, 89, 0.25);
+        }
+
+        /* Sol Menü Alt Bağlantı & Kullanıcı Paneli */
+        .voice-status-bar {
+            padding: 10px 12px;
+            border-top: 1px solid var(--border);
+            background: rgba(52, 199, 89, 0.08);
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            gap: 8px;
+            flex-shrink: 0;
+        }
+
+        .voice-status-info {
+            min-width: 0;
+        }
+        .voice-status-title {
+            font-size: 12px;
+            font-weight: 700;
+            color: #1f9d42;
+            display: flex;
+            align-items: center;
+            gap: 5px;
+        }
+        .voice-status-ch {
+            font-size: 12px;
+            color: var(--text-secondary);
+            white-space: nowrap;
+            overflow: hidden;
+            text-overflow: ellipsis;
+        }
+
+        .user-panel {
+            padding: 10px 12px;
+            border-top: 1px solid var(--border);
+            background: rgba(255, 255, 255, 0.72);
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            gap: 8px;
+            flex-shrink: 0;
+        }
+
+        .user-panel-info {
+            display: flex;
+            align-items: center;
+            gap: 9px;
+            min-width: 0;
+            flex: 1;
+        }
+
+        .user-panel-name {
+            font-size: 13.5px;
+            font-weight: 600;
+            white-space: nowrap;
+            overflow: hidden;
+            text-overflow: ellipsis;
+        }
+
+        .user-panel-role {
+            font-size: 11px;
+            color: var(--text-secondary);
+        }
+
+        .user-panel-btns {
+            display: inline-flex;
+            align-items: center;
+            gap: 4px;
+            flex-shrink: 0;
+        }
+
+        .icon-btn {
+            width: 34px;
+            height: 34px;
+            border-radius: 9px;
+            border: none;
+            background: transparent;
+            color: var(--text-secondary);
+            display: inline-flex;
+            align-items: center;
+            justify-content: center;
+            cursor: pointer;
+            flex-shrink: 0;
+            transition: background 0.15s ease, color 0.15s ease, transform 0.12s ease;
+        }
+        .icon-btn:hover {
+            background: var(--bg-hover);
+            color: var(--text-primary);
+        }
+        .icon-btn:active {
+            transform: scale(0.94);
+        }
+        .icon-btn.active-danger {
+            background: rgba(255, 59, 48, 0.14);
+            color: var(--apple-red);
+        }
+
+        /* Orta Ana Alan */
+        .main-area {
+            flex: 1;
+            min-width: 0;
+            height: 100%;
+            display: flex;
+            flex-direction: column;
+            background: var(--bg-solid);
+            position: relative;
+        }
+
+        .topbar {
+            height: 56px;
+            padding: 0 14px;
+            border-bottom: 1px solid var(--border);
+            background: rgba(255, 255, 255, 0.85);
+            backdrop-filter: blur(18px);
+            -webkit-backdrop-filter: blur(18px);
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            gap: 10px;
+            flex-shrink: 0;
+            z-index: 20;
+        }
+
+        .topbar-left {
+            display: flex;
+            align-items: center;
+            gap: 8px;
+            min-width: 0;
+            flex: 1;
+        }
+
+        .topbar-title {
+            font-size: 15px;
+            font-weight: 700;
+            white-space: nowrap;
+            overflow: hidden;
+            text-overflow: ellipsis;
+        }
+
+        .live-badge {
+            display: inline-flex;
+            align-items: center;
+            gap: 5px;
+            font-size: 11px;
+            font-weight: 600;
+            padding: 3px 9px;
+            border-radius: 99px;
+            background: rgba(52, 199, 89, 0.14);
+            color: #1f9d42;
+            flex-shrink: 0;
+        }
+
+        .live-dot {
+            width: 7px;
+            height: 7px;
+            border-radius: 50%;
+            background: var(--apple-green);
+        }
+
+        .topbar-right {
+            display: inline-flex;
+            align-items: center;
+            gap: 6px;
+            flex-shrink: 0;
+        }
+
+        .admin-chip-btn {
+            height: 34px;
+            padding: 0 12px;
+            border-radius: 99px;
+            border: 1px solid rgba(217, 130, 0, 0.25);
+            background: var(--apple-gold-bg);
+            color: var(--apple-gold);
+            font-size: 12.5px;
+            font-weight: 700;
+            display: inline-flex;
+            align-items: center;
+            justify-content: center;
+            gap: 6px;
+            cursor: pointer;
+            flex-shrink: 0;
+            transition: background 0.15s ease, transform 0.12s ease;
+        }
+        .admin-chip-btn:hover {
+            background: rgba(255, 159, 10, 0.24);
+        }
+        .admin-chip-btn:active {
+            transform: scale(0.96);
+        }
+
+        .mobile-only {
+            display: none;
+        }
+
+        /* ==================== METİN SOHBETİ ==================== */
+        #textView {
+            flex: 1;
+            min-height: 0;
+            display: flex;
+            flex-direction: column;
+            background: #fbfbfd;
+        }
+
+        .messages-list {
+            flex: 1;
+            overflow-y: auto;
+            padding: 16px;
+            display: flex;
+            flex-direction: column;
+            gap: 12px;
+        }
+
+        .empty-chat {
+            margin: auto;
+            text-align: center;
+            color: var(--text-muted);
+            max-width: 280px;
+        }
+
+        .msg-row {
+            display: flex;
+            align-items: flex-start;
+            gap: 11px;
+            padding: 6px 10px;
+            border-radius: 12px;
+            transition: background 0.12s ease;
+        }
+        .msg-row:hover {
+            background: rgba(0, 0, 0, 0.025);
+        }
+
+        .msg-avatar {
+            width: 38px;
+            height: 38px;
+            border-radius: 50%;
+            color: #fff;
+            font-size: 15px;
+            font-weight: 700;
+            display: inline-flex;
+            align-items: center;
+            justify-content: center;
+            flex-shrink: 0;
+        }
+
+        .msg-content {
+            flex: 1;
+            min-width: 0;
+        }
+
+        .msg-header {
+            display: flex;
+            align-items: center;
+            gap: 7px;
+            flex-wrap: wrap;
+        }
+
+        .msg-author {
+            font-size: 14px;
+            font-weight: 600;
+            color: var(--text-primary);
+        }
+        .msg-author.admin {
+            color: var(--apple-gold);
+        }
+
+        .crown-badge {
+            display: inline-flex;
+            align-items: center;
+            gap: 3px;
+            font-size: 10.5px;
+            font-weight: 700;
+            padding: 1px 6px;
+            border-radius: 6px;
+            background: var(--apple-gold-bg);
+            color: var(--apple-gold);
+        }
+
+        .msg-time {
+            font-size: 11px;
+            color: var(--text-muted);
+        }
+
+        .msg-text {
+            margin-top: 2px;
+            font-size: 14.5px;
+            color: var(--text-primary);
+            word-break: break-word;
+            white-space: pre-wrap;
+        }
+
+        .chat-input-wrap {
+            padding: 12px 16px;
+            border-top: 1px solid var(--border);
+            background: rgba(255, 255, 255, 0.9);
+            backdrop-filter: blur(18px);
+            -webkit-backdrop-filter: blur(18px);
+            flex-shrink: 0;
+        }
+
+        .chat-form {
+            display: flex;
+            align-items: center;
+            gap: 8px;
+            background: #f2f2f7;
+            border: 1px solid var(--border);
+            border-radius: 999px;
+            padding: 5px 6px 5px 16px;
+        }
+
+        .chat-input {
+            flex: 1;
+            min-width: 0;
+            border: none;
+            background: transparent;
+            outline: none;
+            color: var(--text-primary);
+            padding: 6px 0;
+        }
+
+        .send-btn {
+            width: 36px;
+            height: 36px;
+            border-radius: 50%;
+            border: none;
+            background: var(--apple-blue);
+            color: #fff;
+            display: inline-flex;
+            align-items: center;
+            justify-content: center;
+            cursor: pointer;
+            flex-shrink: 0;
+            transition: background 0.15s ease, transform 0.12s ease;
+        }
+        .send-btn:hover {
+            background: var(--apple-blue-hover);
+        }
+        .send-btn:active {
+            transform: scale(0.94);
+        }
+
+        /* ==================== SES SAHNESİ (FaceTime / macOS) ==================== */
+        #voiceView {
+            flex: 1;
+            min-height: 0;
+            display: flex;
+            flex-direction: column;
+            background: linear-gradient(180deg, #f5f5f7 0%, #ebebf0 100%);
+            position: relative;
+        }
+
+        .voice-stage {
+            flex: 1;
+            overflow-y: auto;
+            padding: 18px;
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(220px, 1fr));
+            gap: 14px;
+            align-content: center;
+        }
+
+        .voice-card {
+            position: relative;
+            min-height: 190px;
+            border-radius: 20px;
+            background: #ffffff;
+            border: 2px solid var(--border);
+            box-shadow: var(--shadow-sm);
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+            overflow: hidden;
+            cursor: pointer;
+            transition: border-color 0.15s ease, box-shadow 0.15s ease, transform 0.15s ease;
+        }
+        .voice-card:hover {
+            transform: translateY(-1px);
+            box-shadow: var(--shadow-md);
+        }
+        .voice-card.speaking {
+            border-color: var(--apple-green);
+            box-shadow: 0 0 0 4px rgba(52, 199, 89, 0.2), var(--shadow-md);
+        }
+
+        .voice-card video {
+            position: absolute;
+            inset: 0;
+            width: 100%;
+            height: 100%;
+            object-fit: cover;
+            background: #111;
+            cursor: pointer;
+        }
+
+        .voice-card-avatar {
+            width: 76px;
+            height: 76px;
+            border-radius: 50%;
+            color: #fff;
+            font-size: 30px;
+            font-weight: 700;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            box-shadow: 0 8px 20px rgba(0, 0, 0, 0.14);
+        }
+
+        .voice-card-label {
+            position: absolute;
+            bottom: 12px;
+            left: 12px;
+            display: inline-flex;
+            align-items: center;
+            gap: 6px;
+            padding: 5px 11px;
+            border-radius: 99px;
+            background: rgba(255, 255, 255, 0.86);
+            backdrop-filter: blur(12px);
+            -webkit-backdrop-filter: blur(12px);
+            border: 1px solid rgba(0, 0, 0, 0.08);
+            font-size: 12.5px;
+            font-weight: 600;
+            color: var(--text-primary);
+            max-width: calc(100% - 24px);
+            white-space: nowrap;
+            overflow: hidden;
+            text-overflow: ellipsis;
+            z-index: 2;
+        }
+
+        .voice-card-badges {
+            position: absolute;
+            top: 12px;
+            right: 12px;
+            display: inline-flex;
+            align-items: center;
+            gap: 5px;
+            z-index: 2;
+        }
+
+        .voice-badge-pill {
+            width: 28px;
+            height: 28px;
+            border-radius: 50%;
+            background: rgba(255, 59, 48, 0.92);
+            color: #fff;
+            display: inline-flex;
+            align-items: center;
+            justify-content: center;
+            box-shadow: 0 2px 8px rgba(0, 0, 0, 0.16);
+        }
+
+        /* Ses Kanalı İçi Metin Sohbeti Kutusu */
+        .voice-chat-box {
+            margin: 0 18px 4px;
+            border-radius: 18px;
+            background: rgba(255, 255, 255, 0.86);
+            backdrop-filter: blur(20px);
+            -webkit-backdrop-filter: blur(20px);
+            border: 1px solid var(--border);
+            box-shadow: var(--shadow-sm);
+            display: flex;
+            flex-direction: column;
+            overflow: hidden;
+            flex-shrink: 0;
+        }
+
+        .voice-chat-header {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            padding: 7px 12px;
+            border-bottom: 1px solid var(--border);
+            background: rgba(255, 255, 255, 0.55);
+            font-size: 12px;
+            font-weight: 700;
+            color: var(--text-secondary);
+        }
+
+        .voice-chat-messages {
+            height: 128px;
+            overflow-y: auto;
+            padding: 8px 12px;
+            display: flex;
+            flex-direction: column;
+            gap: 6px;
+        }
+
+        .voice-chat-box.collapsed .voice-chat-messages,
+        .voice-chat-box.collapsed .voice-chat-form-wrap {
+            display: none;
+        }
+
+        .voice-msg-item {
+            display: flex;
+            align-items: baseline;
+            gap: 6px;
+            font-size: 13px;
+            line-height: 1.38;
+            word-break: break-word;
+        }
+
+        .voice-msg-author {
+            font-weight: 700;
+            flex-shrink: 0;
+        }
+
+        .voice-msg-text {
+            color: var(--text-primary);
+            flex: 1;
+            min-width: 0;
+            white-space: pre-wrap;
+        }
+
+        .voice-msg-time {
+            font-size: 10.5px;
+            color: var(--text-muted);
+            flex-shrink: 0;
+        }
+
+        .voice-chat-form-wrap {
+            padding: 7px 10px;
+            border-top: 1px solid var(--border);
+            background: rgba(255, 255, 255, 0.7);
+        }
+
+        .voice-chat-form {
+            display: flex;
+            align-items: center;
+            gap: 8px;
+            background: #f2f2f7;
+            border: 1px solid var(--border);
+            border-radius: 999px;
+            padding: 3px 4px 3px 14px;
+        }
+
+        .voice-chat-input {
+            flex: 1;
+            min-width: 0;
+            border: none;
+            background: transparent;
+            outline: none;
+            color: var(--text-primary);
+            padding: 5px 0;
+        }
+
+        .voice-send-btn {
+            width: 32px;
+            height: 32px;
+            border-radius: 50%;
+            border: none;
+            background: var(--apple-blue);
+            color: #fff;
+            display: inline-flex;
+            align-items: center;
+            justify-content: center;
+            cursor: pointer;
+            flex-shrink: 0;
+            transition: background 0.15s ease, transform 0.12s ease;
+        }
+        .voice-send-btn:hover {
+            background: var(--apple-blue-hover);
+        }
+        .voice-send-btn:active {
+            transform: scale(0.94);
+        }
+
+        /* FaceTime Tarzı Yüzen Ses Dock'u */
+        .voice-dock-wrap {
+            padding: 12px 16px 20px;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            gap: 10px;
+            flex-shrink: 0;
+        }
+
+        .ptt-bar {
+            width: 100%;
+            max-width: 340px;
+            height: 44px;
+            border-radius: 999px;
+            border: 1px solid rgba(0, 122, 255, 0.28);
+            background: rgba(0, 122, 255, 0.12);
+            color: var(--apple-blue);
+            font-size: 13.5px;
+            font-weight: 700;
+            cursor: pointer;
+            user-select: none;
+            -webkit-user-select: none;
+            display: inline-flex;
+            align-items: center;
+            justify-content: center;
+            gap: 8px;
+            transition: background 0.12s ease, color 0.12s ease, transform 0.1s ease;
+        }
+        .ptt-bar.active {
+            background: var(--apple-green);
+            border-color: var(--apple-green);
+            color: #fff;
+            transform: scale(0.98);
+        }
+
+        .voice-dock {
+            display: inline-flex;
+            align-items: center;
+            justify-content: center;
+            gap: 10px;
+            padding: 8px 12px;
+            border-radius: 999px;
+            background: rgba(255, 255, 255, 0.88);
+            backdrop-filter: blur(22px);
+            -webkit-backdrop-filter: blur(22px);
+            border: 1px solid var(--border);
+            box-shadow: var(--shadow-md);
+        }
+
+        .dock-btn {
+            width: 48px;
+            height: 48px;
+            border-radius: 50%;
+            border: 1px solid var(--border);
+            background: #f2f2f7;
+            color: var(--text-primary);
+            display: inline-flex;
+            align-items: center;
+            justify-content: center;
+            cursor: pointer;
+            flex-shrink: 0;
+            transition: background 0.15s ease, color 0.15s ease, transform 0.12s ease;
+        }
+        .dock-btn:hover {
+            background: #e5e5ea;
+        }
+        .dock-btn:active {
+            transform: scale(0.93);
+        }
+        .dock-btn.active-on {
+            background: var(--apple-blue);
+            border-color: var(--apple-blue);
+            color: #fff;
+        }
+        .dock-btn.active-off {
+            background: rgba(255, 59, 48, 0.14);
+            border-color: rgba(255, 59, 48, 0.3);
+            color: var(--apple-red);
+        }
+        .dock-btn.disconnect {
+            background: var(--apple-red);
+            border-color: var(--apple-red);
+            color: #fff;
+        }
+        .dock-btn.disconnect:hover {
+            background: var(--apple-red-hover);
+        }
+
+        /* ==================== SAĞ ÜYE LİSTESİ ==================== */
+        .members-sidebar {
+            width: 244px;
+            flex-shrink: 0;
+            height: 100%;
+            display: flex;
+            flex-direction: column;
+            background: var(--bg-sidebar);
+            backdrop-filter: blur(22px);
+            -webkit-backdrop-filter: blur(22px);
+            border-left: 1px solid var(--border);
+            z-index: 40;
+            transition: transform 0.25s cubic-bezier(0.22, 1, 0.36, 1);
+        }
+
+        .members-header {
+            height: 56px;
+            padding: 0 14px;
+            border-bottom: 1px solid var(--border);
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            font-size: 13px;
+            font-weight: 700;
+            color: var(--text-secondary);
+            flex-shrink: 0;
+        }
+
+        .members-list {
+            flex: 1;
+            overflow-y: auto;
+            padding: 10px;
+        }
+
+        .member-row {
+            display: flex;
+            align-items: center;
+            gap: 9px;
+            padding: 7px 9px;
+            border-radius: 10px;
+            cursor: pointer;
+            transition: background 0.14s ease;
+        }
+        .member-row:hover {
+            background: var(--bg-hover);
+        }
+
+        .member-meta {
+            flex: 1;
+            min-width: 0;
+        }
+        .member-name {
+            font-size: 13.5px;
+            font-weight: 600;
+            white-space: nowrap;
+            overflow: hidden;
+            text-overflow: ellipsis;
+            display: flex;
+            align-items: center;
+            gap: 5px;
+        }
+        .member-sub {
+            font-size: 11px;
+            color: var(--text-muted);
+            white-space: nowrap;
+            overflow: hidden;
+            text-overflow: ellipsis;
+        }
+
+        /* ==================== MODALLAR ==================== */
+        .modal-backdrop {
+            position: fixed;
+            inset: 0;
+            z-index: 8000;
+            background: rgba(0, 0, 0, 0.32);
+            backdrop-filter: blur(6px);
+            -webkit-backdrop-filter: blur(6px);
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            padding: 16px;
+        }
+
+        .modal-card {
+            width: 100%;
+            max-width: 440px;
+            max-height: 86vh;
+            display: flex;
+            flex-direction: column;
+            background: rgba(255, 255, 255, 0.96);
+            backdrop-filter: blur(24px);
+            -webkit-backdrop-filter: blur(24px);
+            border: 1px solid var(--border);
+            border-radius: 20px;
+            box-shadow: var(--shadow-lg);
+            overflow: hidden;
+        }
+
+        .modal-header {
+            padding: 14px 18px;
+            border-bottom: 1px solid var(--border);
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            gap: 10px;
+        }
+
+        .modal-title {
+            font-size: 15.5px;
+            font-weight: 700;
+        }
+
+        .modal-body {
+            padding: 16px 18px;
+            overflow-y: auto;
+            display: flex;
+            flex-direction: column;
+            gap: 14px;
+        }
+
+        .setting-row {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            gap: 12px;
+            padding: 10px 12px;
+            border-radius: 12px;
+            background: #f5f5f7;
+            border: 1px solid var(--border);
+        }
+
+        .setting-info {
+            min-width: 0;
+        }
+        .setting-label {
+            font-size: 13.5px;
+            font-weight: 600;
+        }
+        .setting-desc {
+            font-size: 11.5px;
+            color: var(--text-secondary);
+        }
+
+        .range-row {
+            display: flex;
+            flex-direction: column;
+            gap: 6px;
+            padding: 10px 12px;
+            border-radius: 12px;
+            background: #f5f5f7;
+            border: 1px solid var(--border);
+        }
+
+        .range-top {
+            display: flex;
+            justify-content: space-between;
+            font-size: 13px;
+            font-weight: 600;
+        }
+
+        input[type="range"] {
+            width: 100%;
+            accent-color: var(--apple-blue);
+            cursor: pointer;
+        }
+
+        .admin-member-card {
+            padding: 11px 12px;
+            border-radius: 12px;
+            background: #f5f5f7;
+            border: 1px solid var(--border);
+            display: flex;
+            flex-direction: column;
+            gap: 9px;
+        }
+
+        .admin-member-top {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            gap: 8px;
+        }
+
+        .admin-member-actions {
+            display: flex;
+            flex-wrap: wrap;
+            gap: 6px;
+            align-items: center;
+        }
+
+        .mac-select {
+            height: 32px;
+            padding: 0 8px;
+            border-radius: 8px;
+            border: 1px solid var(--border-strong);
+            background: #fff;
+            font-size: 12.5px !important;
+            outline: none;
+        }
+
+        .chip-action {
+            height: 32px;
+            padding: 0 10px;
+            border-radius: 8px;
+            border: 1px solid var(--border-strong);
+            background: #fff;
+            color: var(--text-primary);
+            font-size: 12px;
+            font-weight: 600;
+            cursor: pointer;
+            display: inline-flex;
+            align-items: center;
+            gap: 5px;
+        }
+        .chip-action:hover {
+            background: var(--bg-elevated);
+        }
+        .chip-action.danger {
+            background: rgba(255, 59, 48, 0.1);
+            border-color: rgba(255, 59, 48, 0.25);
+            color: var(--apple-red);
+        }
+        .chip-action.primary {
+            background: var(--apple-blue);
+            border-color: var(--apple-blue);
+            color: #fff;
+        }
+
+        /* Bildirim Toast */
+        #toast {
+            position: fixed;
+            top: max(16px, env(safe-area-inset-top));
+            left: 50%;
+            transform: translateX(-50%);
+            z-index: 9900;
+            padding: 10px 18px;
+            border-radius: 999px;
+            background: rgba(29, 29, 31, 0.9);
+            backdrop-filter: blur(14px);
+            -webkit-backdrop-filter: blur(14px);
+            color: #fff;
+            font-size: 13px;
+            font-weight: 600;
+            box-shadow: var(--shadow-md);
+            max-width: 90vw;
+            text-align: center;
+            pointer-events: none;
+        }
+
+        /* Mobil Çekmece Arka Planı */
+        #drawerBackdrop {
+            position: fixed;
+            inset: 0;
+            background: rgba(0, 0, 0, 0.3);
+            z-index: 35;
+        }
+
+        /* ==================== TAM EKRAN YAYIN KATMANI (macOS Theater Mode) ==================== */
+        #screenFullscreenOverlay {
+            position: fixed;
+            inset: 0;
+            z-index: 9500;
+            background: #000;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+        }
+        #screenFullscreenVideo {
+            width: 100%;
+            height: 100%;
+            object-fit: contain;
+            background: #000;
+            display: block;
+        }
+        .fs-topbar {
+            position: absolute;
+            top: max(14px, env(safe-area-inset-top));
+            left: 16px;
+            right: 16px;
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            gap: 10px;
+            z-index: 2;
+            pointer-events: none;
+        }
+        .fs-pill {
+            pointer-events: auto;
+            display: inline-flex;
+            align-items: center;
+            gap: 8px;
+            padding: 8px 14px;
+            border-radius: 999px;
+            background: rgba(28, 28, 30, 0.78);
+            backdrop-filter: blur(18px);
+            -webkit-backdrop-filter: blur(18px);
+            border: 1px solid rgba(255, 255, 255, 0.16);
+            color: #fff;
+            font-size: 13px;
+            font-weight: 600;
+            max-width: 58vw;
+            overflow: hidden;
+            text-overflow: ellipsis;
+            white-space: nowrap;
+        }
+        .fs-actions {
+            pointer-events: auto;
+            display: inline-flex;
+            align-items: center;
+            gap: 8px;
+        }
+        .fs-btn {
+            display: inline-flex;
+            align-items: center;
+            gap: 6px;
+            padding: 8px 14px;
+            border-radius: 999px;
+            border: 1px solid rgba(255, 255, 255, 0.18);
+            background: rgba(28, 28, 30, 0.78);
+            backdrop-filter: blur(18px);
+            -webkit-backdrop-filter: blur(18px);
+            color: #fff;
+            font-size: 13px;
+            font-weight: 600;
+            cursor: pointer;
+        }
+        .fs-btn-primary {
+            background: rgba(0, 122, 255, 0.92);
+        }
+
+        /* ==================== MOBİL UYUMLULUK & NETLIFY ROZET KORUMASI ==================== */
+        @media (max-width: 768px) {
+            .mobile-only {
+                display: inline-flex;
+            }
+
+            .mac-dot-red {
+                color: rgba(77, 0, 0, 0.85);
+            }
+
+            .sidebar {
+                position: fixed;
+                top: 0;
+                left: 0;
+                bottom: 0;
+                width: 280px;
+                max-width: 84vw;
+                transform: translateX(-100%);
+                box-shadow: var(--shadow-lg);
+            }
+            .sidebar.open {
+                transform: translateX(0);
+            }
+
+            .members-sidebar {
+                position: fixed;
+                top: 0;
+                right: 0;
+                bottom: 0;
+                width: 264px;
+                max-width: 82vw;
+                transform: translateX(100%);
+                box-shadow: var(--shadow-lg);
+            }
+            .members-sidebar.open {
+                transform: translateX(0);
+            }
+
+            .admin-chip-text {
+                display: none;
+            }
+            .admin-chip-btn {
+                width: 34px;
+                padding: 0;
+            }
+
+            /* Netlify rozetinin tamamen üzerinde kalması için mobil alt boşluklar */
+            .voice-dock-wrap {
+                padding-bottom: calc(80px + env(safe-area-inset-bottom));
+            }
+            .chat-input-wrap {
+                padding-bottom: calc(74px + env(safe-area-inset-bottom));
+            }
+            .user-panel {
+                padding-bottom: calc(74px + env(safe-area-inset-bottom));
+            }
+
+            .dock-btn {
+                width: 44px;
+                height: 44px;
+            }
+            .voice-dock {
+                gap: 8px;
+                padding: 7px 10px;
+            }
+            .voice-stage {
+                grid-template-columns: 1fr;
+                padding: 12px;
+            }
+            .voice-card {
+                min-height: 160px;
+            }
+            .voice-chat-box {
+                margin: 0 12px 2px;
+            }
+            .voice-chat-messages {
+                height: 104px;
+            }
+        }
+    </style>
+</head>
+<body>
+
+    <!-- ==================== 1. GİRİŞ EKRANI ==================== -->
+    <div id="loginScreen">
+        <div class="login-card">
+            <div class="login-titlebar">
+                <div class="mac-lights">
+                    <span class="mac-dot mac-dot-red" aria-hidden="true"></span>
+                    <span class="mac-dot mac-dot-yellow" aria-hidden="true"></span>
+                    <span class="mac-dot mac-dot-green" aria-hidden="true"></span>
+                </div>
+                <span class="login-titlebar-label">CARNAC</span>
+                <span style="width: 48px;"></span>
+            </div>
+
+            <div class="login-body">
+                <div class="brand-logo" aria-hidden="true">
+                    <svg width="28" height="28" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+                        <path d="M12 1a3 3 0 0 0-3 3v8a3 3 0 0 0 6 0V4a3 3 0 0 0-3-3z"></path>
+                        <path d="M19 10v2a7 7 0 0 1-14 0v-2"></path>
+                        <line x1="12" y1="19" x2="12" y2="23"></line>
+                        <line x1="8" y1="23" x2="16" y2="23"></line>
+                    </svg>
+                </div>
+                <h1 class="login-title">CARNAC</h1>
+                <p class="login-sub">Sesli ve yazılı sohbet sunucusuna bağlanın.</p>
+
+                <div id="loginError" class="login-error hidden"></div>
+
+                <form id="loginForm">
+                    <div class="form-group">
+                        <label class="form-label" for="usernameInput">Kullanıcı Adı</label>
+                        <input id="usernameInput" class="mac-input" type="text" maxlength="24" placeholder="Örn. Ümit" autocomplete="off" required>
+                    </div>
+
+                    <div class="form-group">
+                        <label class="form-label" for="adminCodeInput">Yönetici Kodu (İsteğe Bağlı)</label>
+                        <input id="adminCodeInput" class="mac-input" type="password" inputmode="numeric" maxlength="12" placeholder="Normal giriş için boş bırakın" autocomplete="off">
+                    </div>
+
+                    <div class="form-group">
+                        <label class="form-label">Profil Rengi</label>
+                        <div id="colorPicker" class="color-picker-row"></div>
+                    </div>
+
+                    <button type="submit" class="btn-primary">
+                        <span>CARNAC Sunucusuna Gir</span>
+                        <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round">
+                            <line x1="5" y1="12" x2="19" y2="12"></line>
+                            <polyline points="12 5 19 12 12 19"></polyline>
+                        </svg>
+                    </button>
+                </form>
+            </div>
+        </div>
+    </div>
+
+    <!-- ==================== 2. ANA UYGULAMA EKRANI ==================== -->
+    <div id="appScreen" class="hidden">
+        <div id="drawerBackdrop" class="hidden"></div>
+
+        <!-- Sol Menü: Kanallar & Kullanıcı Paneli -->
+        <aside id="leftSidebar" class="sidebar">
+            <div class="sidebar-header">
+                <div class="server-title-wrap">
+                    <div class="mac-lights">
+                        <button type="button" id="macRedExitBtn" class="mac-dot mac-dot-red" title="Ses kanalından çık / Çıkış yap">×</button>
+                        <span class="mac-dot mac-dot-yellow" aria-hidden="true"></span>
+                        <span class="mac-dot mac-dot-green" aria-hidden="true"></span>
+                    </div>
+                    <span class="server-name">CARNAC</span>
+                </div>
+                <span id="serverLockBadge" class="server-lock-pill hidden">Kilitli</span>
+            </div>
+
+            <div class="sidebar-scroll">
+                <div class="section-header">
+                    <span class="section-title">Metin Kanalları</span>
+                    <button type="button" id="addTextChBtn" class="tiny-icon-btn hidden" title="Metin Kanalı Ekle">
+                        <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"><line x1="12" y1="5" x2="12" y2="19"></line><line x1="5" y1="12" x2="19" y2="12"></line></svg>
+                    </button>
+                </div>
+                <div id="textChannelsList"></div>
+
+                <div class="section-header" style="margin-top: 14px;">
+                    <span class="section-title">Ses Kanalları</span>
+                    <button type="button" id="addVoiceChBtn" class="tiny-icon-btn hidden" title="Ses Kanalı Ekle">
+                        <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"><line x1="12" y1="5" x2="12" y2="19"></line><line x1="5" y1="12" x2="19" y2="12"></line></svg>
+                    </button>
+                </div>
+                <div id="voiceChannelsList"></div>
+            </div>
+
+            <!-- Aktif Ses Bağlantı Çubuğu -->
+            <div id="voiceStatusBar" class="voice-status-bar hidden">
+                <div class="voice-status-info">
+                    <div class="voice-status-title">
+                        <span class="live-dot"></span>
+                        <span>Ses Bağlı</span>
+                    </div>
+                    <div id="voiceStatusChannelName" class="voice-status-ch">Genel Ses</div>
+                </div>
+                <button type="button" id="sidebarDisconnectBtn" class="icon-btn active-danger" title="Sesten Ayrıl">
+                    <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+                        <path d="M10.68 13.31a16 16 0 0 0 3.41 2.6l1.27-1.27a2 2 0 0 1 2.11-.45 12.84 12.84 0 0 0 2.81.7 2 2 0 0 1 1.72 2v3a2 2 0 0 1-2.18 2 19.79 19.79 0 0 1-8.63-3.07 19.42 19.42 0 0 1-3.33-2.67m-2.67-3.34a19.79 19.79 0 0 1-3.07-8.63A2 2 0 0 1 4.11 2h3a2 2 0 0 1 2 1.72 12.84 12.84 0 0 0 .7 2.81 2 2 0 0 1-.45 2.11L8.09 9.91"></path>
+                        <line x1="23" y1="1" x2="1" y2="23"></line>
+                    </svg>
+                </button>
+            </div>
+
+            <!-- Kullanıcı Paneli -->
+            <div class="user-panel">
+                <div class="user-panel-info">
+                    <div id="selfAvatar" class="mini-avatar" style="width:32px; height:32px; font-size:13px;">U</div>
+                    <div style="min-width:0;">
+                        <div id="selfNameDisplay" class="user-panel-name">Kullanıcı</div>
+                        <div id="selfRoleDisplay" class="user-panel-role">Üye</div>
+                    </div>
+                </div>
+                <div class="user-panel-btns">
+                    <button type="button" id="selfMuteBtn" class="icon-btn" title="Mikrofonu Kapat/Aç (M)"></button>
+                    <button type="button" id="selfDeafenBtn" class="icon-btn" title="Sağırlaştır (D)"></button>
+                    <button type="button" id="openSettingsBtn" class="icon-btn" title="Ses Ayarları">
+                        <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                            <circle cx="12" cy="12" r="3"></circle>
+                            <path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 0 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 0 1-4 0v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 0 1-2.83-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 0 1 0-4h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 0 1 2.83-2.83l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 0 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 0 1 2.83 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 0 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z"></path>
+                        </svg>
+                    </button>
+                </div>
+            </div>
+        </aside>
+
+        <!-- Orta Ana İçerik -->
+        <main class="main-area">
+            <header class="topbar">
+                <div class="topbar-left">
+                    <button type="button" id="toggleLeftDrawerBtn" class="icon-btn mobile-only" title="Kanallar">
+                        <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><line x1="3" y1="6" x2="21" y2="6"></line><line x1="3" y1="12" x2="21" y2="12"></line><line x1="3" y1="18" x2="21" y2="18"></line></svg>
+                    </button>
+                    <span id="topbarChannelIcon" style="color: var(--text-secondary); display:inline-flex;"></span>
+                    <span id="topbarChannelName" class="topbar-title">genel</span>
+                    <span id="topbarVoiceBadge" class="live-badge hidden"><span class="live-dot"></span> Ses Aktif</span>
+                </div>
+
+                <div class="topbar-right">
+                    <button type="button" id="openAdminPanelBtn" class="admin-chip-btn hidden" title="Yönetici Paneli">
+                        <span>👑</span>
+                        <span class="admin-chip-text">Yönetici</span>
+                    </button>
+                    <button type="button" id="toggleMembersBtn" class="icon-btn" title="Üyeler">
+                        <svg width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                            <path d="M17 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2"></path>
+                            <circle cx="9" cy="7" r="4"></circle>
+                            <path d="M23 21v-2a4 4 0 0 0-3-3.87"></path>
+                            <path d="M16 3.13a4 4 0 0 1 0 7.75"></path>
+                        </svg>
+                    </button>
+                    <button type="button" id="logoutBtn" class="icon-btn" title="Sunucudan Çık">
+                        <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                            <path d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4"></path>
+                            <polyline points="16 17 21 12 16 7"></polyline>
+                            <line x1="21" y1="12" x2="9" y2="12"></line>
+                        </svg>
+                    </button>
+                </div>
+            </header>
+
+            <!-- Metin Kanalı Görünümü -->
+            <section id="textView">
+                <div id="messagesList" class="messages-list"></div>
+                <div class="chat-input-wrap">
+                    <form id="chatForm" class="chat-form">
+                        <input id="chatInput" class="chat-input" type="text" placeholder="#genel kanalına mesaj yaz..." autocomplete="off">
+                        <button type="submit" class="send-btn" title="Gönder">
+                            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round">
+                                <line x1="22" y1="2" x2="11" y2="13"></line>
+                                <polygon points="22 2 15 22 11 13 2 9 22 2"></polygon>
+                            </svg>
+                        </button>
+                    </form>
+                </div>
+            </section>
+
+            <!-- Ses Kanalı Görünümü -->
+            <section id="voiceView" class="hidden">
+                <div id="voiceStage" class="voice-stage"></div>
+
+                <!-- Ses Kanalı İçi Canlı Metin Sohbeti -->
+                <div id="voiceChatBox" class="voice-chat-box">
+                    <div class="voice-chat-header">
+                        <span id="voiceChatTitle">💬 Kanal Sohbeti</span>
+                        <button type="button" id="toggleVoiceChatBtn" class="tiny-icon-btn" title="Sohbeti Gizle / Göster">▾</button>
+                    </div>
+                    <div id="voiceMessagesList" class="voice-chat-messages"></div>
+                    <div class="voice-chat-form-wrap">
+                        <form id="voiceChatForm" class="voice-chat-form">
+                            <input id="voiceChatInput" class="voice-chat-input" type="text" placeholder="Ses kanalına mesaj yaz..." autocomplete="off">
+                            <button type="submit" class="voice-send-btn" title="Gönder">
+                                <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round">
+                                    <line x1="22" y1="2" x2="11" y2="13"></line>
+                                    <polygon points="22 2 15 22 11 13 2 9 22 2"></polygon>
+                                </svg>
+                            </button>
+                        </form>
+                    </div>
+                </div>
+
+                <div class="voice-dock-wrap">
+                    <button type="button" id="pttHoldBtn" class="ptt-bar hidden">
+                        <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+                            <path d="M12 1a3 3 0 0 0-3 3v8a3 3 0 0 0 6 0V4a3 3 0 0 0-3-3z"></path>
+                            <path d="M19 10v2a7 7 0 0 1-14 0v-2"></path>
+                        </svg>
+                        <span>Konuşmak İçin Basılı Tut (veya Boşluk)</span>
+                    </button>
+
+                    <div class="voice-dock">
+                        <button type="button" id="dockCamBtn" class="dock-btn" title="Kamera Aç/Kapat">
+                            <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                                <polygon points="23 7 16 12 23 17 23 7"></polygon>
+                                <rect x="1" y="5" width="15" height="14" rx="2" ry="2"></rect>
+                            </svg>
+                        </button>
+                        <button type="button" id="dockScreenBtn" class="dock-btn" title="Ekran Paylaş">
+                            <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                                <rect x="2" y="3" width="20" height="14" rx="2" ry="2"></rect>
+                                <line x1="8" y1="21" x2="16" y2="21"></line>
+                                <line x1="12" y1="17" x2="12" y2="21"></line>
+                            </svg>
+                        </button>
+                        <button type="button" id="dockMuteBtn" class="dock-btn" title="Mikrofon (M)"></button>
+                        <button type="button" id="dockDeafenBtn" class="dock-btn" title="Sağırlaştır (D)"></button>
+                        <button type="button" id="dockSettingsBtn" class="dock-btn" title="Ses Ayarları">
+                            <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                                <circle cx="12" cy="12" r="3"></circle>
+                                <path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 0 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 0 1-4 0v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 0 1-2.83-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 0 1 0-4h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 0 1 2.83-2.83l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 0 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 0 1 2.83 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 0 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z"></path>
+                            </svg>
+                        </button>
+                        <button type="button" id="dockDisconnectBtn" class="dock-btn disconnect" title="Bağlantıyı Kes">
+                            <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+                                <path d="M10.68 13.31a16 16 0 0 0 3.41 2.6l1.27-1.27a2 2 0 0 1 2.11-.45 12.84 12.84 0 0 0 2.81.7 2 2 0 0 1 1.72 2v3a2 2 0 0 1-2.18 2 19.79 19.79 0 0 1-8.63-3.07 19.42 19.42 0 0 1-3.33-2.67m-2.67-3.34a19.79 19.79 0 0 1-3.07-8.63A2 2 0 0 1 4.11 2h3a2 2 0 0 1 2 1.72 12.84 12.84 0 0 0 .7 2.81 2 2 0 0 1-.45 2.11L8.09 9.91"></path>
+                                <line x1="23" y1="1" x2="1" y2="23"></line>
+                            </svg>
+                        </button>
+                    </div>
+                </div>
+            </section>
+        </main>
+
+        <!-- Sağ Üye Listesi -->
+        <aside id="membersSidebar" class="members-sidebar">
+            <div class="members-header">
+                <span>ÇEVRİMİÇİ ÜYELER</span>
+                <span id="onlineCountBadge">0</span>
+            </div>
+            <div id="membersList" class="members-list"></div>
+        </aside>
+    </div>
+
+    <!-- ==================== MODAL: SES AYARLARI ==================== -->
+    <div id="settingsModal" class="modal-backdrop hidden">
+        <div class="modal-card">
+            <div class="modal-header">
+                <span class="modal-title">Ses Ayarları</span>
+                <button type="button" class="icon-btn" data-close="settingsModal">✕</button>
+            </div>
+            <div class="modal-body">
+                <div class="range-row">
+                    <div class="range-top">
+                        <span>Ana Çıkış Sesi</span>
+                        <span id="masterVolLabel">100%</span>
+                    </div>
+                    <input id="masterVolSlider" type="range" min="0" max="100" value="100">
+                </div>
+
+                <div class="setting-row">
+                    <div class="setting-info">
+                        <div class="setting-label">Giriş Modu</div>
+                        <div class="setting-desc">Ses etkinliği veya Bas-Konuş</div>
+                    </div>
+                    <select id="inputModeSelect" class="mac-select">
+                        <option value="vad">Ses Etkinliği</option>
+                        <option value="ptt">Bas-Konuş</option>
+                    </select>
+                </div>
+
+                <div class="setting-row">
+                    <div class="setting-info">
+                        <div class="setting-label">Mikrofon Seçimi</div>
+                        <div class="setting-desc">Kullanılacak ses cihazı</div>
+                    </div>
+                    <select id="micDeviceSelect" class="mac-select" style="max-width: 170px;"></select>
+                </div>
+
+                <div class="setting-row">
+                    <div class="setting-info">
+                        <div class="setting-label">Gürültü Engelleme</div>
+                        <div class="setting-desc">Arka plan seslerini azaltır</div>
+                    </div>
+                    <input id="noiseSuppressionToggle" type="checkbox" checked style="width:18px; height:18px; accent-color:var(--apple-blue);">
+                </div>
+
+                <div class="setting-row">
+                    <div class="setting-info">
+                        <div class="setting-label">Yankı İptali</div>
+                        <div class="setting-desc">Hoparlör yankısını önler</div>
+                    </div>
+                    <input id="echoCancellationToggle" type="checkbox" checked style="width:18px; height:18px; accent-color:var(--apple-blue);">
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- ==================== MODAL: KULLANICI DETAY & SES KONTROL ==================== -->
+    <div id="userModal" class="modal-backdrop hidden">
+        <div class="modal-card">
+            <div class="modal-header">
+                <span id="userModalTitle" class="modal-title">Üye Ayarları</span>
+                <button type="button" class="icon-btn" data-close="userModal">✕</button>
+            </div>
+            <div class="modal-body">
+                <div class="range-row">
+                    <div class="range-top">
+                        <span>Bu Kişinin Sesi</span>
+                        <span id="peerVolLabel">100%</span>
+                    </div>
+                    <input id="peerVolSlider" type="range" min="0" max="100" value="100">
+                </div>
+
+                <div class="setting-row">
+                    <div class="setting-info">
+                        <div class="setting-label">Benim İçin Sustur</div>
+                        <div class="setting-desc">Sadece siz bu kişiyi duymazsınız</div>
+                    </div>
+                    <input id="peerLocalMuteToggle" type="checkbox" style="width:18px; height:18px; accent-color:var(--apple-red);">
+                </div>
+
+                <div id="userModalAdminBox" class="hidden" style="display:flex; flex-direction:column; gap:10px; border-top:1px solid var(--border); padding-top:12px;">
+                    <div class="section-title" style="padding:0;">👑 Yönetici İşlemleri</div>
+                    <div style="display:flex; gap:8px; align-items:center;">
+                        <select id="userModalMoveSelect" class="mac-select" style="flex:1;"></select>
+                        <button type="button" id="userModalMoveBtn" class="chip-action primary">Sese Ekle / Taşı</button>
+                    </div>
+                    <div style="display:flex; flex-wrap:wrap; gap:8px;">
+                        <button type="button" id="userModalForceMuteBtn" class="chip-action">🔇 Zorla Sustur</button>
+                        <button type="button" id="userModalKickVoiceBtn" class="chip-action danger">Sesten At</button>
+                        <button type="button" id="userModalKickServerBtn" class="chip-action danger">Sunucudan At</button>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- ==================== MODAL: YÖNETİCİ PANELİ ==================== -->
+    <div id="adminModal" class="modal-backdrop hidden">
+        <div class="modal-card" style="max-width: 500px;">
+            <div class="modal-header">
+                <span class="modal-title">👑 CARNAC Yönetici Paneli</span>
+                <button type="button" class="icon-btn" data-close="adminModal">✕</button>
+            </div>
+            <div class="modal-body">
+                <div class="setting-row">
+                    <div class="setting-info">
+                        <div class="setting-label">Sunucuyu Kilitle</div>
+                        <div class="setting-desc">Yeni üyelerin girişini kapatır</div>
+                    </div>
+                    <button type="button" id="toggleServerLockBtn" class="btn-secondary">Kilitle</button>
+                </div>
+
+                <div class="setting-row">
+                    <div class="setting-info">
+                        <div class="setting-label">Sese Sadece Yöneticiler Eklesin</div>
+                        <div class="setting-desc">Normal üyeler ses kanalına kendi giremez</div>
+                    </div>
+                    <button type="button" id="toggleVoiceLockBtn" class="btn-secondary">Kapalı</button>
+                </div>
+
+                <div class="setting-row">
+                    <div class="setting-info">
+                        <div class="setting-label">Aktif Metin Sohbetini Temizle</div>
+                        <div class="setting-desc">Seçili metin kanalındaki tüm mesajları siler</div>
+                    </div>
+                    <button type="button" id="clearChatBtn" class="btn-danger">Temizle</button>
+                </div>
+
+                <div class="section-title" style="padding: 4px 0 0;">Çevrimiçi Üyeler (Yöneticiler Dahil)</div>
+                <div id="adminMembersList" style="display:flex; flex-direction:column; gap:8px;"></div>
+            </div>
+        </div>
+    </div>
+
+    <!-- ==================== MODAL: SES KANALINA HIZLI ÜYE EKLE ==================== -->
+    <div id="addMemberToVoiceModal" class="modal-backdrop hidden">
+        <div class="modal-card">
+            <div class="modal-header">
+                <span id="addToVoiceTitle" class="modal-title">Ses Kanalına Üye Ekle</span>
+                <button type="button" class="icon-btn" data-close="addMemberToVoiceModal">✕</button>
+            </div>
+            <div id="addToVoiceList" class="modal-body"></div>
+        </div>
+    </div>
+
+    <!-- ==================== MODAL: YENİ KANAL OLUŞTUR ==================== -->
+    <div id="newChannelModal" class="modal-backdrop hidden">
+        <div class="modal-card" style="max-width: 360px;">
+            <div class="modal-header">
+                <span id="newChannelModalTitle" class="modal-title">Yeni Kanal</span>
+                <button type="button" class="icon-btn" data-close="newChannelModal">✕</button>
+            </div>
+            <form id="newChannelForm" class="modal-body">
+                <div class="form-group" style="margin-bottom:0;">
+                    <label class="form-label" for="newChannelNameInput">Kanal Adı</label>
+                    <input id="newChannelNameInput" class="mac-input" type="text" maxlength="24" placeholder="Örn. vip-oda" required>
+                </div>
+                <button type="submit" class="btn-primary">Kanalı Oluştur</button>
+            </form>
+        </div>
+    </div>
+
+    <!-- ==================== MODAL: YÖNETİCİ SES DAVETİ (iOS / TARAYICI MİKROFON İZNİ) ==================== -->
+    <div id="voiceMoveInviteModal" class="modal-backdrop hidden">
+        <div class="modal-card" style="max-width: 360px; text-align: center;">
+            <div class="modal-body" style="padding: 24px 20px;">
+                <div style="font-size: 34px;">🎙️</div>
+                <h3 style="font-size: 17px; font-weight: 700;">Ses Kanalına Eklendiniz</h3>
+                <p id="voiceMoveInviteText" style="font-size: 13.5px; color: var(--text-secondary);">Bir yönetici sizi ses kanalına ekledi.</p>
+                <button type="button" id="acceptVoiceMoveBtn" class="btn-primary">Hemen Katıl (Mikrofonu Aç)</button>
+                <button type="button" class="btn-secondary" data-close="voiceMoveInviteModal" style="width:100%;">Daha Sonra</button>
+            </div>
+        </div>
+    </div>
+
+    <!-- ==================== TAM EKRAN YAYIN KATMANI ==================== -->
+    <div id="screenFullscreenOverlay" class="hidden" role="dialog" aria-label="Tam Ekran Yayın">
+        <div class="fs-topbar">
+            <div class="fs-pill">
+                <span class="live-dot"></span>
+                <span id="fsTitleText">Ekran Yayını</span>
+            </div>
+            <div class="fs-actions">
+                <button type="button" id="fsNativeBtn" class="fs-btn fs-btn-primary">
+                    <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+                        <polyline points="15 3 21 3 21 9"></polyline>
+                        <polyline points="9 21 3 21 3 15"></polyline>
+                        <line x1="21" y1="3" x2="14" y2="10"></line>
+                        <line x1="3" y1="21" x2="10" y2="14"></line>
+                    </svg>
+                    <span>Tam Ekran</span>
+                </button>
+                <button type="button" id="fsMinimizeBtn" class="fs-btn">
+                    <span>Küçült</span>
+                </button>
+            </div>
+        </div>
+        <video id="screenFullscreenVideo" autoplay playsinline webkit-playsinline muted></video>
+    </div>
+
+    <!-- Kilit Ekranında Sesin Kesilmemesi İçin DOM İçi Uzak Ses Konteyneri -->
+    <div id="remoteAudioContainer" style="position:fixed; width:0; height:0; opacity:0; pointer-events:none; overflow:hidden;" aria-hidden="true"></div>
+
+    <!-- Bildirim Toast -->
+    <div id="toast" class="hidden"></div>
+
+    <script>
+        'use strict';
+
+        // ==================== SABİTLER & FIREBASE YAPILANDIRMASI ====================
+        const SERVER_ID = 'CARNAC';
+        const ADMIN_CODE = '145563';
+
+        const FIREBASE_CONFIG = {
+            apiKey: "AIzaSyBMmSOV2vgh4VdvHsG2ucOnMgEECS1SvGs",
+            authDomain: "liste-7bbc3.firebaseapp.com",
+            projectId: "liste-7bbc3",
+            storageBucket: "liste-7bbc3.firebasestorage.app",
+            messagingSenderId: "465709661528",
+            appId: "1:465709661528:web:62e44436600a2a936bf92d",
+            measurementId: "G-X7GPWNEVK0"
+        };
+
+        const DEFAULT_TEXT_CHANNELS = [
+            { id: 'genel', name: 'genel', isDefault: true },
+            { id: 'sohbet', name: 'sohbet', isDefault: true },
+            { id: 'oyun-parti', name: 'oyun-parti', isDefault: true }
+        ];
+
+        const DEFAULT_VOICE_CHANNELS = [
+            { id: 'genel-ses', name: 'Genel Ses', isDefault: true },
+            { id: 'parti-oyun', name: 'Parti / Oyun', isDefault: true },
+            { id: 'ozel-oda', name: 'Özel Oda', isDefault: true }
+        ];
+
+        const AVATAR_COLORS = ['#007aff', '#34c759', '#ff9500', '#ff3b30', '#5856d6', '#af52de', '#00c7be', '#ff2d55'];
+
+        const RTC_CONFIG = {
+            iceServers: [
+                { urls: 'stun:stun.l.google.com:19302' },
+                { urls: 'stun:stun1.l.google.com:19302' },
+                { urls: 'stun:stun2.l.google.com:19302' }
+            ]
+        };
+
+        // ==================== YARDIMCI FONKSİYONLAR ====================
+        const $ = (id) => document.getElementById(id);
+
+        function escapeHTML(str) {
+            return String(str || '')
+                .replace(/&/g, '&amp;')
+                .replace(/</g, '&lt;')
+                .replace(/>/g, '&gt;')
+                .replace(/"/g, '&quot;')
+                .replace(/'/g, '&#039;');
+        }
+
+        function generateId(prefix = 'u') {
+            return `${prefix}_${Date.now().toString(36)}_${Math.random().toString(36).slice(2, 8)}`;
+        }
+
+        let toastTimer = null;
+        function showToast(msg) {
+            const el = $('toast');
+            if (!el) return;
+            el.textContent = msg;
+            el.classList.remove('hidden');
+            if (toastTimer) clearTimeout(toastTimer);
+            toastTimer = setTimeout(() => el.classList.add('hidden'), 2800);
+        }
+
+        // Basit bildirim sesi (AudioContext ile dış dosya olmadan)
+        let audioCtx = null;
+        function playTone(freq = 520, duration = 0.08, vol = 0.05) {
+            try {
+                audioCtx = audioCtx || new (window.AudioContext || window.webkitAudioContext)();
+                if (audioCtx.state === 'suspended') audioCtx.resume().catch(() => {});
+                const osc = audioCtx.createOscillator();
+                const gain = audioCtx.createGain();
+                osc.type = 'sine';
+                osc.frequency.value = freq;
+                gain.gain.value = vol;
+                osc.connect(gain);
+                gain.connect(audioCtx.destination);
+                osc.start();
+                osc.stop(audioCtx.currentTime + duration);
+            } catch (_) {}
+        }
+
+        // SVG İkon Şablonları
+        const ICONS = {
+            micOn: `<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 1a3 3 0 0 0-3 3v8a3 3 0 0 0 6 0V4a3 3 0 0 0-3-3z"></path><path d="M19 10v2a7 7 0 0 1-14 0v-2"></path><line x1="12" y1="19" x2="12" y2="23"></line><line x1="8" y1="23" x2="16" y2="23"></line></svg>`,
+            micOff: `<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><line x1="1" y1="1" x2="23" y2="23"></line><path d="M9 9v3a3 3 0 0 0 5.12 2.12M15 9.34V4a3 3 0 0 0-5.94-.6"></path><path d="M17 16.95A7 7 0 0 1 5 12v-2m14 0v2a7 7 0 0 1-.11 1.23"></path><line x1="12" y1="19" x2="12" y2="23"></line><line x1="8" y1="23" x2="16" y2="23"></line></svg>`,
+            headsetOn: `<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 18v-6a9 9 0 0 1 18 0v6"></path><path d="M21 19a2 2 0 0 1-2 2h-1a2 2 0 0 1-2-2v-3a2 2 0 0 1 2-2h3zM3 19a2 2 0 0 0 2 2h1a2 2 0 0 0 2-2v-3a2 2 0 0 0-2-2H3z"></path></svg>`,
+            headsetOff: `<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><line x1="1" y1="1" x2="23" y2="23"></line><path d="M3 18v-6a9 9 0 0 1 14.5-7.1"></path><path d="M21 12v6"></path><path d="M21 19a2 2 0 0 1-2 2h-1a2 2 0 0 1-2-2v-3a2 2 0 0 1 2-2h3zM3 19a2 2 0 0 0 2 2h1a2 2 0 0 0 2-2v-3a2 2 0 0 0-2-2H3z"></path></svg>`,
+            hash: `<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><line x1="4" y1="9" x2="20" y2="9"></line><line x1="4" y1="15" x2="20" y2="15"></line><line x1="10" y1="3" x2="8" y2="21"></line><line x1="16" y1="3" x2="14" y2="21"></line></svg>`,
+            speaker: `<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polygon points="11 5 6 9 2 9 2 15 6 15 11 19 11 5"></polygon><path d="M15.54 8.46a5 5 0 0 1 0 7.07"></path><path d="M19.07 4.93a10 10 0 0 1 0 14.14"></path></svg>`,
+            userPlus: `<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M16 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2"></path><circle cx="8.5" cy="7" r="4"></circle><line x1="20" y1="8" x2="20" y2="14"></line><line x1="23" y1="11" x2="17" y2="11"></line></svg>`,
+            trash: `<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polyline points="3 6 5 6 21 6"></polyline><path d="M19 6l-1 14a2 2 0 0 1-2 2H8a2 2 0 0 1-2-2L5 6"></path><path d="M10 11v6"></path><path d="M14 11v6"></path></svg>`
+        };
+
+        // ==================== UYGULAMA DURUMU (STATE) ====================
+        const state = {
+            clientId: localStorage.getItem('carnac_clientId') || generateId('usr'),
+            username: localStorage.getItem('carnac_username') || '',
+            avatarColor: localStorage.getItem('carnac_color') || AVATAR_COLORS[0],
+            isAdmin: false,
+
+            serverLocked: false,
+            voiceAdminOnly: false,
+            textChannels: [...DEFAULT_TEXT_CHANNELS],
+            voiceChannels: [...DEFAULT_VOICE_CHANNELS],
+
+            currentView: 'text',
+            activeTextChannel: 'genel',
+            activeVoiceChannel: null,
+
+            isMuted: false,
+            isDeafened: false,
+            forceMuted: false,
+            isSpeaking: false,
+            isCamOn: false,
+            isScreenOn: false,
+
+            masterVolume: 100,
+            inputMode: 'vad',
+            pttActive: false,
+            noiseSuppression: true,
+            echoCancellation: true,
+            selectedMicId: '',
+
+            members: {},
+            peerVolumes: {},
+            peerMuted: {},
+
+            selectedUserId: null,
+            newChannelType: 'text',
+            pendingMoveChannelId: null,
+            handledCmdIds: new Set()
+        };
+        localStorage.setItem('carnac_clientId', state.clientId);
+
+        // Medya & WebRTC Referansları
+        let db = null;
+        let unsubServer = null;
+        let unsubMembers = null;
+        let unsubMessages = null;
+        let unsubVoiceMessages = null;
+        let unsubSignals = null;
+        let heartbeatTimer = null;
+
+        let localRawStream = null;
+        let localCamStream = null;
+        let localScreenStream = null;
+        let localAnalyser = null;
+        let speakingRaf = null;
+        let wakeLockSentinel = null;
+
+        const peerConnections = {};
+        const peerStreams = {};
+        const peerAudioNodes = {};
+        const pendingIceCandidates = {};
+
+        // ==================== FIREBASE BAŞLATMA ====================
+        function initFirebase() {
+            if (db) return true;
+            try {
+                if (typeof firebase === 'undefined') {
+                    showToast('Firebase yüklenemedi. İnternet bağlantınızı kontrol edin.');
+                    return false;
+                }
+                if (!firebase.apps.length) {
+                    firebase.initializeApp(FIREBASE_CONFIG);
+                }
+                db = firebase.firestore();
+                return true;
+            } catch (err) {
+                console.error('Firebase başlatma hatası:', err);
+                showToast('Veritabanı başlatılamadı.');
+                return false;
+            }
+        }
+
+        function serverRef() { return db.collection('sohbet_odalari').doc(SERVER_ID); }
+        function membersCol() { return serverRef().collection('members'); }
+        function messagesCol(chId) { return serverRef().collection('channels').doc(chId).collection('messages'); }
+        function signalsCol() { return serverRef().collection('signals'); }
+
+        // ==================== ÇEVRİMİÇİ KONTROL & KİLİT EKRANI KORUMASI ====================
+        function isMemberOnline(m) {
+            if (!m) return false;
+            const now = Date.now();
+            // Ses kanalındaki kullanıcılar için kilit ekranı gecikmelerine karşı 5 dk tolerans
+            const timeout = m.voiceChannel ? 300000 : 60000;
+            return !m.lastSeen || (now - m.lastSeen) < timeout;
+        }
+
+        function getOnlineMembers() {
+            return Object.values(state.members)
+                .filter(isMemberOnline)
+                .sort((a, b) => {
+                    if (a.isAdmin !== b.isAdmin) return a.isAdmin ? -1 : 1;
+                    return (a.username || '').localeCompare(b.username || '', 'tr');
+                });
+        }
+
+        async function requestWakeLock() {
+            if (!('wakeLock' in navigator) || !state.activeVoiceChannel) return;
+            try {
+                if (wakeLockSentinel) return;
+                wakeLockSentinel = await navigator.wakeLock.request('screen');
+                wakeLockSentinel.addEventListener('release', () => { wakeLockSentinel = null; });
+            } catch (_) {}
+        }
+
+        async function releaseWakeLock() {
+            if (!wakeLockSentinel) return;
+            try { await wakeLockSentinel.release(); } catch (_) {}
+            wakeLockSentinel = null;
+        }
+
+        function updateMediaSession(channelName) {
+            if (!('mediaSession' in navigator)) return;
+            try {
+                if (channelName) {
+                    navigator.mediaSession.metadata = new MediaMetadata({
+                        title: `CARNAC — ${channelName}`,
+                        artist: 'Canlı Sesli Sohbet',
+                        album: 'CARNAC'
+                    });
+                    navigator.mediaSession.playbackState = 'playing';
+                } else {
+                    navigator.mediaSession.metadata = null;
+                    navigator.mediaSession.playbackState = 'none';
+                }
+            } catch (_) {}
+        }
+
+        // ==================== GİRİŞ & ÇIKIŞ ====================
+        function initColorPicker() {
+            const container = $('colorPicker');
+            container.innerHTML = AVATAR_COLORS.map(c => `
+                <button type="button" class="color-swatch ${state.avatarColor === c ? 'selected' : ''}"
+                    style="background:${c};" data-color="${c}" aria-label="Renk ${c}"></button>
+            `).join('');
+            container.querySelectorAll('.color-swatch').forEach(btn => {
+                btn.addEventListener('click', () => {
+                    state.avatarColor = btn.dataset.color;
+                    localStorage.setItem('carnac_color', state.avatarColor);
+                    initColorPicker();
+                });
+            });
+        }
+
+        function showLoginError(msg) {
+            const el = $('loginError');
+            if (!msg) {
+                el.classList.add('hidden');
+                el.textContent = '';
+            } else {
+                el.textContent = msg;
+                el.classList.remove('hidden');
+            }
+        }
+
+        async function handleLogin(e) {
+            e.preventDefault();
+            showLoginError('');
+
+            const name = $('usernameInput').value.trim();
+            const code = $('adminCodeInput').value.trim();
+
+            if (!name) {
+                showLoginError('Lütfen bir kullanıcı adı yazın.');
+                return;
+            }
+            if (code !== '' && code !== ADMIN_CODE) {
+                showLoginError('Yönetici kodu hatalı! Normal giriş için kodu boş bırakın.');
+                return;
+            }
+
+            if (!initFirebase()) return;
+
+            const isAdminLogin = (code === ADMIN_CODE);
+
+            try {
+                const srvSnap = await serverRef().get();
+                if (!srvSnap.exists) {
+                    await serverRef().set({
+                        name: SERVER_ID,
+                        locked: false,
+                        voiceAdminOnly: false,
+                        textChannels: DEFAULT_TEXT_CHANNELS,
+                        voiceChannels: DEFAULT_VOICE_CHANNELS,
+                        createdAt: Date.now()
+                    });
+                } else {
+                    const data = srvSnap.data() || {};
+                    if (data.locked && !isAdminLogin) {
+                        showLoginError('CARNAC sunucusu şu an yöneticiler tarafından kilitlenmiş.');
+                        return;
+                    }
+                }
+
+                state.username = name;
+                state.isAdmin = isAdminLogin;
+                state.handledCmdIds.clear();
+                localStorage.setItem('carnac_username', name);
+
+                // Üye kaydını oluştur (eski atılma/taşıma komutlarını temizleyerek)
+                await membersCol().doc(state.clientId).set({
+                    id: state.clientId,
+                    username: state.username,
+                    avatarColor: state.avatarColor,
+                    isAdmin: state.isAdmin,
+                    voiceChannel: null,
+                    isMuted: false,
+                    isDeafened: false,
+                    forceMuted: false,
+                    isSpeaking: false,
+                    lastSeen: Date.now(),
+                    kickServerCmd: null,
+                    kickVoiceCmd: null,
+                    moveVoiceCmd: null
+                });
+
+                $('loginScreen').classList.add('hidden');
+                $('appScreen').classList.remove('hidden');
+
+                updateSelfUI();
+                startRealtimeListeners();
+                selectTextChannel('genel');
+                showToast(state.isAdmin ? `Hoş geldin 👑 ${state.username}!` : `Hoş geldin ${state.username}!`);
+            } catch (err) {
+                console.error('Giriş hatası:', err);
+                showLoginError('Sunucuya bağlanılamadı: ' + (err.message || 'Bilinmeyen hata'));
+            }
+        }
+
+        async function logoutFromServer(reasonMsg = '') {
+            await leaveVoiceChannel(true);
+            stopRealtimeListeners();
+
+            try {
+                if (db) {
+                    await membersCol().doc(state.clientId).delete();
+                }
+            } catch (_) {}
+
+            state.isAdmin = false;
+            state.forceMuted = false;
+            state.members = {};
+            closeAllModals();
+            closeDrawers();
+
+            $('appScreen').classList.add('hidden');
+            $('loginScreen').classList.remove('hidden');
+            $('adminCodeInput').value = '';
+            if (reasonMsg) showLoginError(reasonMsg);
+        }
+
+        // ==================== GERÇEK ZAMANLI DİNLEYİCİLER ====================
+        function stopRealtimeListeners() {
+            if (unsubServer) { unsubServer(); unsubServer = null; }
+            if (unsubMembers) { unsubMembers(); unsubMembers = null; }
+            if (unsubMessages) { unsubMessages(); unsubMessages = null; }
+            if (unsubVoiceMessages) { unsubVoiceMessages(); unsubVoiceMessages = null; }
+            if (unsubSignals) { unsubSignals(); unsubSignals = null; }
+            if (heartbeatTimer) { clearInterval(heartbeatTimer); heartbeatTimer = null; }
+        }
+
+        function startRealtimeListeners() {
+            stopRealtimeListeners();
+
+            // 1. Sunucu Ayarları ve Kanallar
+            unsubServer = serverRef().onSnapshot((snap) => {
+                if (!snap.exists) return;
+                const d = snap.data() || {};
+                state.serverLocked = !!d.locked;
+                state.voiceAdminOnly = !!d.voiceAdminOnly;
+                state.textChannels = Array.isArray(d.textChannels) && d.textChannels.length ? d.textChannels : [...DEFAULT_TEXT_CHANNELS];
+                state.voiceChannels = Array.isArray(d.voiceChannels) && d.voiceChannels.length ? d.voiceChannels : [...DEFAULT_VOICE_CHANNELS];
+
+                $('serverLockBadge').classList.toggle('hidden', !state.serverLocked);
+                $('toggleServerLockBtn').textContent = state.serverLocked ? 'Kilidi Aç' : 'Kilitle';
+                $('toggleVoiceLockBtn').textContent = state.voiceAdminOnly ? 'Açık (Sadece Yönetici)' : 'Kapalı';
+
+                renderChannels();
+                if (state.activeVoiceChannel && !state.voiceChannels.some(c => c.id === state.activeVoiceChannel)) {
+                    leaveVoiceChannel(true);
+                    selectTextChannel(state.textChannels[0].id);
+                }
+            }, (err) => console.error('Sunucu dinleyici hatası:', err));
+
+            // 2. Üyeler ve Yönetici Komutları
+            unsubMembers = membersCol().onSnapshot((snap) => {
+                const map = {};
+                snap.forEach(doc => { map[doc.id] = { id: doc.id, ...doc.data() }; });
+                state.members = map;
+
+                const me = map[state.clientId];
+                if (me) {
+                    // Zorla susturma kontrolü
+                    if (!!me.forceMuted !== state.forceMuted) {
+                        state.forceMuted = !!me.forceMuted;
+                        applyMicTrackState();
+                        updateSelfUI();
+                        showToast(state.forceMuted ? 'Bir yönetici mikrofonunuzu kilitledi.' : 'Mikrofon kilidiniz kaldırıldı.');
+                    }
+
+                    // Sunucudan atılma komutu (yöneticiler dahil)
+                    if (me.kickServerCmd && me.kickServerCmd.id && !state.handledCmdIds.has(me.kickServerCmd.id)) {
+                        state.handledCmdIds.add(me.kickServerCmd.id);
+                        const by = me.kickServerCmd.by || 'Yönetici';
+                        logoutFromServer(`${by} tarafından CARNAC sunucusundan atıldınız.`);
+                        return;
+                    }
+
+                    // Ses kanalından atılma komutu (yöneticiler dahil)
+                    if (me.kickVoiceCmd && me.kickVoiceCmd.id && !state.handledCmdIds.has(me.kickVoiceCmd.id)) {
+                        state.handledCmdIds.add(me.kickVoiceCmd.id);
+                        if (state.activeVoiceChannel) {
+                            const by = me.kickVoiceCmd.by || 'Yönetici';
+                            leaveVoiceChannel(true).then(() => {
+                                selectTextChannel(state.activeTextChannel);
+                                showToast(`${by} sizi ses kanalından çıkardı.`);
+                            });
+                        }
+                    }
+
+                    // Ses kanalına ekleme / taşıma komutu
+                    if (me.moveVoiceCmd && me.moveVoiceCmd.id && !state.handledCmdIds.has(me.moveVoiceCmd.id)) {
+                        state.handledCmdIds.add(me.moveVoiceCmd.id);
+                        handleIncomingVoiceMove(me.moveVoiceCmd);
+                    }
+                }
+
+                renderChannels();
+                renderMembersList();
+                renderVoiceStage();
+                if (!$('adminModal').classList.contains('hidden')) {
+                    renderAdminMembers();
+                }
+                if (state.activeVoiceChannel) {
+                    syncVoicePeers();
+                }
+            }, (err) => console.error('Üye dinleyici hatası:', err));
+
+            // 3. WebRTC Sinyalleri
+            unsubSignals = signalsCol().where('to', '==', state.clientId).onSnapshot((snap) => {
+                snap.docChanges().forEach(change => {
+                    if (change.type === 'added') {
+                        const sig = change.doc.data();
+                        handleSignal(sig);
+                        change.doc.ref.delete().catch(() => {});
+                    }
+                });
+            }, (err) => console.error('Sinyal dinleyici hatası:', err));
+
+            // 4. Canlı Kalma Sinyali (Heartbeat)
+            heartbeatTimer = setInterval(() => {
+                if (!db || $('appScreen').classList.contains('hidden')) return;
+                membersCol().doc(state.clientId).update({ lastSeen: Date.now() }).catch(() => {});
+            }, 18000);
+        }
+
+        async function handleIncomingVoiceMove(cmd) {
+            const targetChId = cmd.channelId;
+            const chObj = state.voiceChannels.find(c => c.id === targetChId);
+            const chName = chObj ? chObj.name : targetChId;
+            const by = cmd.by || 'Yönetici';
+
+            if (!chObj || state.activeVoiceChannel === targetChId) return;
+
+            // Zaten ses kanalındaysa doğrudan geçiş yap
+            if (state.activeVoiceChannel && localRawStream) {
+                showToast(`${by} sizi "${chName}" kanalına taşıdı.`);
+                await joinVoiceChannel(targetChId, true);
+                return;
+            }
+
+            // Seste değilse (iPhone Safari mikrofon izni için kullanıcı dokunuşu gerekebilir)
+            state.pendingMoveChannelId = targetChId;
+            $('voiceMoveInviteText').textContent = `${by} sizi "${chName}" ses kanalına ekledi. Mikrofonu açıp hemen katılabilirsiniz.`;
+            $('voiceMoveInviteModal').classList.remove('hidden');
+            playTone(620, 0.12, 0.06);
+        }
+
+        // ==================== ARAYÜZ ÇİZİM FONKSİYONLARI ====================
+        function updateSelfUI() {
+            const initial = (state.username || 'U').charAt(0).toUpperCase();
+            const av = $('selfAvatar');
+            av.textContent = initial;
+            av.style.background = state.avatarColor;
+            av.classList.toggle('speaking', state.isSpeaking);
+
+            $('selfNameDisplay').textContent = state.username;
+            $('selfRoleDisplay').textContent = state.isAdmin ? '👑 Yönetici' : 'Üye';
+            $('selfRoleDisplay').style.color = state.isAdmin ? 'var(--apple-gold)' : 'var(--text-secondary)';
+
+            $('openAdminPanelBtn').classList.toggle('hidden', !state.isAdmin);
+            $('addTextChBtn').classList.toggle('hidden', !state.isAdmin);
+            $('addVoiceChBtn').classList.toggle('hidden', !state.isAdmin);
+
+            const effectivelyMuted = state.isMuted || state.isDeafened || state.forceMuted;
+            $('selfMuteBtn').innerHTML = effectivelyMuted ? ICONS.micOff : ICONS.micOn;
+            $('selfMuteBtn').classList.toggle('active-danger', effectivelyMuted);
+
+            $('selfDeafenBtn').innerHTML = state.isDeafened ? ICONS.headsetOff : ICONS.headsetOn;
+            $('selfDeafenBtn').classList.toggle('active-danger', state.isDeafened);
+
+            $('dockMuteBtn').innerHTML = effectivelyMuted ? ICONS.micOff : ICONS.micOn;
+            $('dockMuteBtn').classList.toggle('active-off', effectivelyMuted);
+
+            $('dockDeafenBtn').innerHTML = state.isDeafened ? ICONS.headsetOff : ICONS.headsetOn;
+            $('dockDeafenBtn').classList.toggle('active-off', state.isDeafened);
+
+            $('dockCamBtn').classList.toggle('active-on', state.isCamOn);
+            $('dockScreenBtn').classList.toggle('active-on', state.isScreenOn);
+
+            // Ekran paylaşımı desteklenmiyorsa (örn. mobil Safari) butonu gizle
+            const canScreen = !!(navigator.mediaDevices && navigator.mediaDevices.getDisplayMedia);
+            $('dockScreenBtn').classList.toggle('hidden', !canScreen);
+
+            // Bas-konuş çubuğu görünürlüğü
+            $('pttHoldBtn').classList.toggle('hidden', state.inputMode !== 'ptt' || !state.activeVoiceChannel);
+
+            // Alt ses çubuğu
+            if (state.activeVoiceChannel) {
+                const ch = state.voiceChannels.find(c => c.id === state.activeVoiceChannel);
+                $('voiceStatusBar').classList.remove('hidden');
+                $('voiceStatusChannelName').textContent = ch ? ch.name : state.activeVoiceChannel;
+            } else {
+                $('voiceStatusBar').classList.add('hidden');
+            }
+        }
+
+        function renderChannels() {
+            const online = getOnlineMembers();
+
+            // Metin Kanalları
+            $('textChannelsList').innerHTML = state.textChannels.map(ch => {
+                const active = state.currentView === 'text' && state.activeTextChannel === ch.id;
+                const delBtn = (state.isAdmin && !ch.isDefault)
+                    ? `<button type="button" class="tiny-icon-btn danger ch-del-btn" data-type="text" data-id="${escapeHTML(ch.id)}" title="Kanalı Sil">${ICONS.trash}</button>`
+                    : '';
+                return `
+                    <div class="channel-item ${active ? 'active' : ''}" data-text-ch="${escapeHTML(ch.id)}">
+                        <div class="channel-left">
+                            ${ICONS.hash}
+                            <span class="channel-name">${escapeHTML(ch.name)}</span>
+                        </div>
+                        <div class="channel-actions">${delBtn}</div>
+                    </div>
+                `;
+            }).join('');
+
+            // Ses Kanalları
+            $('voiceChannelsList').innerHTML = state.voiceChannels.map(ch => {
+                const active = state.currentView === 'voice' && state.activeVoiceChannel === ch.id;
+                const inCh = online.filter(m => m.voiceChannel === ch.id);
+                const addBtn = state.isAdmin
+                    ? `<button type="button" class="tiny-icon-btn voice-add-btn" data-id="${escapeHTML(ch.id)}" title="Üye Ekle">${ICONS.userPlus}</button>`
+                    : '';
+                const delBtn = (state.isAdmin && !ch.isDefault)
+                    ? `<button type="button" class="tiny-icon-btn danger ch-del-btn" data-type="voice" data-id="${escapeHTML(ch.id)}" title="Kanalı Sil">${ICONS.trash}</button>`
+                    : '';
+
+                const subHtml = inCh.length ? `
+                    <div class="voice-sublist">
+                        ${inCh.map(m => `
+                            <div class="voice-sub-member" data-member-id="${escapeHTML(m.id)}">
+                                <div class="mini-avatar ${m.isSpeaking ? 'speaking' : ''}" style="background:${escapeHTML(m.avatarColor || '#007aff')};">
+                                    ${escapeHTML((m.username || '?').charAt(0).toUpperCase())}
+                                </div>
+                                <span style="flex:1; min-width:0; overflow:hidden; text-overflow:ellipsis; white-space:nowrap;">
+                                    ${m.isAdmin ? '👑 ' : ''}${escapeHTML(m.username)}
+                                </span>
+                                ${(m.isMuted || m.forceMuted) ? `<span style="color:var(--apple-red); font-size:12px;">🔇</span>` : ''}
+                            </div>
+                        `).join('')}
+                    </div>
+                ` : '';
+
+                return `
+                    <div class="channel-item ${active ? 'active' : ''}" data-voice-ch="${escapeHTML(ch.id)}">
+                        <div class="channel-left">
+                            ${ICONS.speaker}
+                            <span class="channel-name">${escapeHTML(ch.name)}</span>
+                        </div>
+                        <div class="channel-actions">${addBtn}${delBtn}</div>
+                    </div>
+                    ${subHtml}
+                `;
+            }).join('');
+
+            // Olaylar
+            $('textChannelsList').querySelectorAll('[data-text-ch]').forEach(el => {
+                el.addEventListener('click', (e) => {
+                    if (e.target.closest('.ch-del-btn')) return;
+                    selectTextChannel(el.dataset.textCh);
+                    closeDrawers();
+                });
+            });
+
+            $('voiceChannelsList').querySelectorAll('[data-voice-ch]').forEach(el => {
+                el.addEventListener('click', (e) => {
+                    if (e.target.closest('.ch-del-btn') || e.target.closest('.voice-add-btn')) return;
+                    joinVoiceChannel(el.dataset.voiceCh, false);
+                    closeDrawers();
+                });
+            });
+
+            $('voiceChannelsList').querySelectorAll('.voice-add-btn').forEach(btn => {
+                btn.addEventListener('click', (e) => {
+                    e.stopPropagation();
+                    openAddMemberToVoiceModal(btn.dataset.id);
+                });
+            });
+
+            document.querySelectorAll('.ch-del-btn').forEach(btn => {
+                btn.addEventListener('click', (e) => {
+                    e.stopPropagation();
+                    adminDeleteChannel(btn.dataset.type, btn.dataset.id);
+                });
+            });
+
+            $('voiceChannelsList').querySelectorAll('[data-member-id]').forEach(el => {
+                el.addEventListener('click', () => openUserModal(el.dataset.memberId));
+            });
+        }
+
+        function renderMembersList() {
+            const online = getOnlineMembers();
+            $('onlineCountBadge').textContent = online.length;
+            $('membersList').innerHTML = online.map(m => {
+                const vCh = m.voiceChannel ? state.voiceChannels.find(c => c.id === m.voiceChannel) : null;
+                const sub = vCh ? `🔊 ${vCh.name}` : 'Çevrimiçi';
+                return `
+                    <div class="member-row" data-member-id="${escapeHTML(m.id)}">
+                        <div class="mini-avatar ${m.isSpeaking ? 'speaking' : ''}" style="width:32px; height:32px; font-size:13px; background:${escapeHTML(m.avatarColor || '#007aff')};">
+                            ${escapeHTML((m.username || '?').charAt(0).toUpperCase())}
+                        </div>
+                        <div class="member-meta">
+                            <div class="member-name" style="color:${m.isAdmin ? 'var(--apple-gold)' : 'var(--text-primary)'};">
+                                <span>${m.isAdmin ? '👑 ' : ''}${escapeHTML(m.username)}${m.id === state.clientId ? ' (Sen)' : ''}</span>
+                            </div>
+                            <div class="member-sub">${escapeHTML(sub)}</div>
+                        </div>
+                    </div>
+                `;
+            }).join('');
+
+            $('membersList').querySelectorAll('[data-member-id]').forEach(el => {
+                el.addEventListener('click', () => openUserModal(el.dataset.memberId));
+            });
+        }
+
+        // ==================== METİN KANALI & MESAJLAŞMA ====================
+        function selectTextChannel(chId) {
+            state.currentView = 'text';
+            state.activeTextChannel = chId;
+            const ch = state.textChannels.find(c => c.id === chId) || { name: chId };
+
+            $('textView').classList.remove('hidden');
+            $('voiceView').classList.add('hidden');
+            $('topbarChannelIcon').innerHTML = ICONS.hash;
+            $('topbarChannelName').textContent = ch.name;
+            $('topbarVoiceBadge').classList.add('hidden');
+            $('chatInput').placeholder = `#${ch.name} kanalına mesaj yaz...`;
+
+            renderChannels();
+            subscribeMessages(chId);
+        }
+
+        function subscribeMessages(chId) {
+            if (unsubMessages) { unsubMessages(); unsubMessages = null; }
+            const list = $('messagesList');
+            list.innerHTML = `<div class="empty-chat">Mesajlar yükleniyor...</div>`;
+
+            unsubMessages = messagesCol(chId).orderBy('createdAt', 'asc').limit(120).onSnapshot((snap) => {
+                if (snap.empty) {
+                    list.innerHTML = `<div class="empty-chat">Henüz mesaj yok. İlk mesajı siz yazın!</div>`;
+                    return;
+                }
+                list.innerHTML = '';
+                snap.forEach(doc => {
+                    const msg = doc.data();
+                    const timeStr = msg.createdAt ? new Date(msg.createdAt).toLocaleTimeString('tr-TR', { hour: '2-digit', minute: '2-digit' }) : '';
+                    const row = document.createElement('div');
+                    row.className = 'msg-row';
+                    row.innerHTML = `
+                        <div class="msg-avatar" style="background:${escapeHTML(msg.avatarColor || '#007aff')};">
+                            ${escapeHTML((msg.username || '?').charAt(0).toUpperCase())}
+                        </div>
+                        <div class="msg-content">
+                            <div class="msg-header">
+                                <span class="msg-author ${msg.isAdmin ? 'admin' : ''}">${escapeHTML(msg.username || 'Üye')}</span>
+                                ${msg.isAdmin ? '<span class="crown-badge">👑 Yönetici</span>' : ''}
+                                <span class="msg-time">${timeStr}</span>
+                                ${state.isAdmin ? `<button type="button" class="tiny-icon-btn danger msg-del-btn" data-id="${escapeHTML(doc.id)}" title="Mesajı Sil">${ICONS.trash}</button>` : ''}
+                            </div>
+                            <div class="msg-text">${escapeHTML(msg.text)}</div>
+                        </div>
+                    `;
+                    list.appendChild(row);
+                });
+
+                list.querySelectorAll('.msg-del-btn').forEach(btn => {
+                    btn.addEventListener('click', () => {
+                        messagesCol(chId).doc(btn.dataset.id).delete().catch(() => {});
+                    });
+                });
+
+                list.scrollTop = list.scrollHeight;
+            }, (err) => console.error('Mesaj dinleyici hatası:', err));
+        }
+
+        async function sendMessage(e) {
+            e.preventDefault();
+            const input = $('chatInput');
+            const text = input.value.trim();
+            if (!text || !db) return;
+            input.value = '';
+            try {
+                await messagesCol(state.activeTextChannel).add({
+                    text,
+                    userId: state.clientId,
+                    username: state.username,
+                    avatarColor: state.avatarColor,
+                    isAdmin: state.isAdmin,
+                    createdAt: Date.now()
+                });
+            } catch (err) {
+                console.error('Mesaj gönderme hatası:', err);
+                showToast('Mesaj gönderilemedi.');
+            }
+        }
+
+        // ==================== SES KANALI & WEBRTC ====================
+        function openVoiceView(chId) {
+            state.currentView = 'voice';
+            const ch = state.voiceChannels.find(c => c.id === chId) || { name: chId };
+            $('textView').classList.add('hidden');
+            $('voiceView').classList.remove('hidden');
+            $('topbarChannelIcon').innerHTML = ICONS.speaker;
+            $('topbarChannelName').textContent = ch.name;
+            $('topbarVoiceBadge').classList.remove('hidden');
+            $('voiceChatTitle').textContent = `💬 ${ch.name} Sohbeti`;
+            $('voiceChatInput').placeholder = `${ch.name} kanalına mesaj yaz...`;
+            subscribeVoiceMessages(chId);
+            renderChannels();
+            renderVoiceStage();
+            updateSelfUI();
+        }
+
+        function subscribeVoiceMessages(chId) {
+            if (unsubVoiceMessages) { unsubVoiceMessages(); unsubVoiceMessages = null; }
+            const list = $('voiceMessagesList');
+            const docKey = `voice_${chId}`;
+            list.innerHTML = `<div style="margin:auto; font-size:12px; color:var(--text-muted);">Sohbet yükleniyor...</div>`;
+
+            unsubVoiceMessages = messagesCol(docKey).orderBy('createdAt', 'asc').limit(80).onSnapshot((snap) => {
+                if (snap.empty) {
+                    list.innerHTML = `<div style="margin:auto; font-size:12px; color:var(--text-muted);">Bu ses kanalında henüz mesaj yok.</div>`;
+                    return;
+                }
+                list.innerHTML = '';
+                snap.forEach(doc => {
+                    const msg = doc.data();
+                    const timeStr = msg.createdAt ? new Date(msg.createdAt).toLocaleTimeString('tr-TR', { hour: '2-digit', minute: '2-digit' }) : '';
+                    const row = document.createElement('div');
+                    row.className = 'voice-msg-item';
+                    row.innerHTML = `
+                        <span class="voice-msg-author" style="color:${msg.isAdmin ? 'var(--apple-gold)' : escapeHTML(msg.avatarColor || 'var(--apple-blue)')};">
+                            ${msg.isAdmin ? '👑 ' : ''}${escapeHTML(msg.username || 'Üye')}:
+                        </span>
+                        <span class="voice-msg-text">${escapeHTML(msg.text)}</span>
+                        <span class="voice-msg-time">${timeStr}</span>
+                        ${state.isAdmin ? `<button type="button" class="tiny-icon-btn danger voice-msg-del" data-id="${escapeHTML(doc.id)}" title="Sil" style="width:20px; height:20px;">${ICONS.trash}</button>` : ''}
+                    `;
+                    list.appendChild(row);
+                });
+
+                list.querySelectorAll('.voice-msg-del').forEach(btn => {
+                    btn.addEventListener('click', () => {
+                        messagesCol(docKey).doc(btn.dataset.id).delete().catch(() => {});
+                    });
+                });
+
+                list.scrollTop = list.scrollHeight;
+            }, (err) => console.error('Ses sohbeti dinleyici hatası:', err));
+        }
+
+        async function sendVoiceMessage(e) {
+            e.preventDefault();
+            const input = $('voiceChatInput');
+            const text = input.value.trim();
+            if (!text || !db || !state.activeVoiceChannel) return;
+            input.value = '';
+            try {
+                await messagesCol(`voice_${state.activeVoiceChannel}`).add({
+                    text,
+                    userId: state.clientId,
+                    username: state.username,
+                    avatarColor: state.avatarColor,
+                    isAdmin: state.isAdmin,
+                    createdAt: Date.now()
+                });
+            } catch (err) {
+                console.error('Ses sohbeti mesaj gönderme hatası:', err);
+                showToast('Mesaj gönderilemedi.');
+            }
+        }
+
+        function applyMicTrackState() {
+            if (!localRawStream) return;
+            const mutedByPtt = (state.inputMode === 'ptt' && !state.pttActive);
+            const enabled = !state.isMuted && !state.isDeafened && !state.forceMuted && !mutedByPtt;
+            localRawStream.getAudioTracks().forEach(t => { t.enabled = enabled; });
+        }
+
+        async function ensureAudioStream() {
+            if (localRawStream && localRawStream.getAudioTracks().some(t => t.readyState === 'live')) {
+                applyMicTrackState();
+                return true;
+            }
+            if (!navigator.mediaDevices || !navigator.mediaDevices.getUserMedia) {
+                showToast('Bu tarayıcı mikrofon erişimini desteklemiyor (HTTPS gerekli).');
+                return false;
+            }
+
+            const audioConstraints = {
+                noiseSuppression: state.noiseSuppression,
+                echoCancellation: state.echoCancellation,
+                autoGainControl: true
+            };
+            if (state.selectedMicId) {
+                audioConstraints.deviceId = { exact: state.selectedMicId };
+            }
+
+            try {
+                try {
+                    localRawStream = await navigator.mediaDevices.getUserMedia({ audio: audioConstraints, video: false });
+                } catch (_) {
+                    // Seçili cihaz bulunamazsa varsayılan mikrofonla tekrar dene
+                    localRawStream = await navigator.mediaDevices.getUserMedia({ audio: true, video: false });
+                }
+
+                // Konuşma algılama (Analyser) — doğrudan ham akış WebRTC'ye gider (kilit ekranı koruması)
+                try {
+                    audioCtx = audioCtx || new (window.AudioContext || window.webkitAudioContext)();
+                    if (audioCtx.state === 'suspended') audioCtx.resume().catch(() => {});
+                    const src = audioCtx.createMediaStreamSource(localRawStream);
+                    localAnalyser = audioCtx.createAnalyser();
+                    localAnalyser.fftSize = 256;
+                    src.connect(localAnalyser);
+                } catch (_) {
+                    localAnalyser = null;
+                }
+
+                applyMicTrackState();
+                startSpeakingMonitor();
+                populateMicDevices();
+                return true;
+            } catch (err) {
+                console.error('Mikrofon erişim hatası:', err);
+                showToast('Mikrofon izni verilmedi veya cihaz bulunamadı.');
+                return false;
+            }
+        }
+
+        function startSpeakingMonitor() {
+            if (speakingRaf) cancelAnimationFrame(speakingRaf);
+            let lastBroadcast = 0;
+            const data = new Uint8Array(128);
+
+            const loop = () => {
+                if (!localRawStream) return;
+                let speaking = false;
+                if (localAnalyser && !state.isMuted && !state.isDeafened && !state.forceMuted && (state.inputMode !== 'ptt' || state.pttActive)) {
+                    localAnalyser.getByteFrequencyData(data);
+                    let sum = 0;
+                    for (let i = 0; i < data.length; i++) sum += data[i];
+                    speaking = (sum / data.length) > 18;
+                }
+
+                if (speaking !== state.isSpeaking) {
+                    state.isSpeaking = speaking;
+                    updateSelfUI();
+                    const selfCard = document.querySelector(`.voice-card[data-peer-id="${state.clientId}"]`);
+                    if (selfCard) selfCard.classList.toggle('speaking', speaking);
+                    const now = Date.now();
+                    if (now - lastBroadcast > 280) {
+                        lastBroadcast = now;
+                        membersCol().doc(state.clientId).update({ isSpeaking: speaking }).catch(() => {});
+                    }
+                }
+                speakingRaf = requestAnimationFrame(loop);
+            };
+            speakingRaf = requestAnimationFrame(loop);
+        }
+
+        async function populateMicDevices() {
+            try {
+                const devices = await navigator.mediaDevices.enumerateDevices();
+                const mics = devices.filter(d => d.kind === 'audioinput');
+                const sel = $('micDeviceSelect');
+                sel.innerHTML = mics.map((d, idx) => `
+                    <option value="${escapeHTML(d.deviceId)}" ${d.deviceId === state.selectedMicId ? 'selected' : ''}>
+                        ${escapeHTML(d.label || `Mikrofon ${idx + 1}`)}
+                    </option>
+                `).join('');
+            } catch (_) {}
+        }
+
+        async function joinVoiceChannel(chId, bypassAdminLock = false) {
+            if (state.voiceAdminOnly && !state.isAdmin && !bypassAdminLock && state.activeVoiceChannel !== chId) {
+                showToast('Ses kanallarına sadece yöneticiler üye ekleyebilir.');
+                return;
+            }
+
+            if (state.activeVoiceChannel === chId) {
+                openVoiceView(chId);
+                return;
+            }
+
+            const ok = await ensureAudioStream();
+            if (!ok) return;
+
+            if (state.activeVoiceChannel) {
+                closeAllPeers();
+            }
+
+            state.activeVoiceChannel = chId;
+            openVoiceView(chId);
+            playTone(540, 0.08, 0.05);
+
+            const chObj = state.voiceChannels.find(c => c.id === chId);
+            requestWakeLock();
+            updateMediaSession(chObj ? chObj.name : chId);
+
+            try {
+                await membersCol().doc(state.clientId).update({
+                    voiceChannel: chId,
+                    isMuted: state.isMuted,
+                    isDeafened: state.isDeafened,
+                    lastSeen: Date.now()
+                });
+            } catch (_) {}
+
+            syncVoicePeers();
+        }
+
+        async function leaveVoiceChannel(silent = false) {
+            if (unsubVoiceMessages) { unsubVoiceMessages(); unsubVoiceMessages = null; }
+            closeAllPeers();
+            stopCamera(true);
+            stopScreenShare(true);
+            releaseWakeLock();
+            updateMediaSession(null);
+
+            if (speakingRaf) { cancelAnimationFrame(speakingRaf); speakingRaf = null; }
+            if (localRawStream) {
+                localRawStream.getTracks().forEach(t => t.stop());
+                localRawStream = null;
+            }
+            localAnalyser = null;
+
+            const wasInVoice = !!state.activeVoiceChannel;
+            state.activeVoiceChannel = null;
+            state.isSpeaking = false;
+
+            if (wasInVoice && db) {
+                try {
+                    await membersCol().doc(state.clientId).update({
+                        voiceChannel: null,
+                        isSpeaking: false,
+                        lastSeen: Date.now()
+                    });
+                } catch (_) {}
+            }
+
+            if (!silent && wasInVoice) {
+                playTone(360, 0.09, 0.05);
+                selectTextChannel(state.activeTextChannel);
+            }
+            updateSelfUI();
+            renderChannels();
+        }
+
+        // ==================== WEBRTC PEER YÖNETİMİ ====================
+        function syncVoicePeers() {
+            if (!state.activeVoiceChannel) return;
+            const peersInChannel = getOnlineMembers().filter(
+                m => m.id !== state.clientId && m.voiceChannel === state.activeVoiceChannel
+            );
+            const peerIds = new Set(peersInChannel.map(p => p.id));
+
+            Object.keys(peerConnections).forEach(pid => {
+                const pc = peerConnections[pid];
+                const member = state.members[pid];
+                const stillInSameVoice = member && member.voiceChannel === state.activeVoiceChannel;
+                const pcActive = pc && (pc.connectionState === 'connected' || pc.iceConnectionState === 'connected' || pc.iceConnectionState === 'completed');
+                if (!peerIds.has(pid) && !(stillInSameVoice && pcActive)) {
+                    closePeer(pid);
+                }
+            });
+
+            peersInChannel.forEach(p => {
+                if (!peerConnections[p.id]) {
+                    const initiator = state.clientId < p.id;
+                    createPeerConnection(p.id, initiator);
+                }
+            });
+        }
+
+        function getActiveLocalVideoTrack() {
+            if (localScreenStream) {
+                const t = localScreenStream.getVideoTracks().find(tr => tr.readyState === 'live');
+                if (t) return { track: t, stream: localScreenStream };
+            }
+            if (localCamStream) {
+                const t = localCamStream.getVideoTracks().find(tr => tr.readyState === 'live');
+                if (t) return { track: t, stream: localCamStream };
+            }
+            return null;
+        }
+
+        async function createPeerConnection(peerId, initiator) {
+            const pc = new RTCPeerConnection(RTC_CONFIG);
+            peerConnections[peerId] = pc;
+
+            if (localRawStream) {
+                localRawStream.getAudioTracks().forEach(t => pc.addTrack(t, localRawStream));
+            }
+            const activeVid = getActiveLocalVideoTrack();
+            if (activeVid) {
+                pc.addTrack(activeVid.track, activeVid.stream);
+            }
+
+            pc.onicecandidate = (e) => {
+                if (e.candidate) {
+                    sendSignal(peerId, 'ice', e.candidate.toJSON());
+                }
+            };
+
+            pc.ontrack = (e) => {
+                if (!peerStreams[peerId]) {
+                    peerStreams[peerId] = new MediaStream();
+                }
+                peerStreams[peerId].getTracks().forEach(t => {
+                    if (t.kind === e.track.kind && t.id !== e.track.id) {
+                        peerStreams[peerId].removeTrack(t);
+                    }
+                });
+                peerStreams[peerId].addTrack(e.track);
+
+                if (e.track.kind === 'audio') {
+                    attachRemoteAudio(peerId, new MediaStream([e.track]));
+                }
+                e.track.onended = () => renderVoiceStage();
+                e.track.onmute = () => renderVoiceStage();
+                e.track.onunmute = () => renderVoiceStage();
+                renderVoiceStage();
+            };
+
+            pc.onconnectionstatechange = () => {
+                if (pc.connectionState === 'failed' || pc.connectionState === 'closed') {
+                    closePeer(peerId);
+                }
+            };
+
+            if (initiator) {
+                try {
+                    const offer = await pc.createOffer();
+                    await pc.setLocalDescription(offer);
+                    sendSignal(peerId, 'offer', { type: offer.type, sdp: offer.sdp });
+                } catch (err) {
+                    console.error('Offer hatası:', err);
+                }
+            }
+        }
+
+        async function sendSignal(to, type, payload) {
+            try {
+                await signalsCol().add({
+                    from: state.clientId,
+                    to,
+                    type,
+                    payload,
+                    createdAt: Date.now()
+                });
+            } catch (_) {}
+        }
+
+        async function handleSignal(sig) {
+            if (!state.activeVoiceChannel || !sig || !sig.from) return;
+            const peerId = sig.from;
+
+            try {
+                if (sig.type === 'offer') {
+                    if (!peerConnections[peerId]) {
+                        await createPeerConnection(peerId, false);
+                    }
+                    const pc = peerConnections[peerId];
+                    await pc.setRemoteDescription(new RTCSessionDescription(sig.payload));
+                    if (pendingIceCandidates[peerId] && pendingIceCandidates[peerId].length) {
+                        for (const cand of pendingIceCandidates[peerId]) {
+                            await pc.addIceCandidate(new RTCIceCandidate(cand)).catch(() => {});
+                        }
+                        delete pendingIceCandidates[peerId];
+                    }
+                    const answer = await pc.createAnswer();
+                    await pc.setLocalDescription(answer);
+                    sendSignal(peerId, 'answer', { type: answer.type, sdp: answer.sdp });
+                } else if (sig.type === 'answer') {
+                    const pc = peerConnections[peerId];
+                    if (pc && pc.signalingState === 'have-local-offer') {
+                        await pc.setRemoteDescription(new RTCSessionDescription(sig.payload));
+                        if (pendingIceCandidates[peerId] && pendingIceCandidates[peerId].length) {
+                            for (const cand of pendingIceCandidates[peerId]) {
+                                await pc.addIceCandidate(new RTCIceCandidate(cand)).catch(() => {});
+                            }
+                            delete pendingIceCandidates[peerId];
+                        }
+                    }
+                } else if (sig.type === 'ice') {
+                    const pc = peerConnections[peerId];
+                    if (sig.payload) {
+                        if (pc && pc.remoteDescription) {
+                            await pc.addIceCandidate(new RTCIceCandidate(sig.payload));
+                        } else {
+                            if (!pendingIceCandidates[peerId]) pendingIceCandidates[peerId] = [];
+                            pendingIceCandidates[peerId].push(sig.payload);
+                        }
+                    }
+                }
+            } catch (err) {
+                console.error('Sinyal işleme hatası:', err);
+            }
+        }
+
+        async function renegotiateAllPeers() {
+            const activeVid = getActiveLocalVideoTrack();
+            for (const [peerId, pc] of Object.entries(peerConnections)) {
+                try {
+                    const senders = pc.getSenders();
+                    const videoSender = senders.find(s => s.track && s.track.kind === 'video');
+                    if (activeVid) {
+                        if (videoSender) {
+                            await videoSender.replaceTrack(activeVid.track);
+                        } else {
+                            pc.addTrack(activeVid.track, activeVid.stream);
+                            const offer = await pc.createOffer();
+                            await pc.setLocalDescription(offer);
+                            sendSignal(peerId, 'offer', { type: offer.type, sdp: offer.sdp });
+                        }
+                    } else if (videoSender) {
+                        pc.removeTrack(videoSender);
+                        const offer = await pc.createOffer();
+                        await pc.setLocalDescription(offer);
+                        sendSignal(peerId, 'offer', { type: offer.type, sdp: offer.sdp });
+                    }
+                } catch (err) {
+                    console.error('Renegotiate hatası:', err);
+                }
+            }
+        }
+
+        function attachRemoteAudio(peerId, stream) {
+            if (peerAudioNodes[peerId]) {
+                try {
+                    peerAudioNodes[peerId].audioEl.srcObject = null;
+                    peerAudioNodes[peerId].audioEl.remove();
+                } catch (_) {}
+            }
+            const audioEl = document.createElement('audio');
+            audioEl.autoplay = true;
+            audioEl.playsInline = true;
+            audioEl.setAttribute('playsinline', '');
+            audioEl.setAttribute('webkit-playsinline', '');
+            audioEl.srcObject = stream;
+
+            const container = $('remoteAudioContainer');
+            if (container) container.appendChild(audioEl);
+            audioEl.play().catch(() => {});
+
+            peerAudioNodes[peerId] = { audioEl };
+            applyRemoteVolume(peerId);
+        }
+
+        function applyRemoteVolume(peerId) {
+            const node = peerAudioNodes[peerId];
+            if (!node) return;
+            const pVol = state.peerVolumes[peerId] ?? 100;
+            const isPeerMuted = !!state.peerMuted[peerId];
+            const finalGain = (state.isDeafened || isPeerMuted) ? 0 : (state.masterVolume / 100) * (pVol / 100);
+            node.audioEl.muted = finalGain === 0;
+            node.audioEl.volume = Math.max(0, Math.min(1, finalGain));
+        }
+
+        function applyAllRemoteVolumes() {
+            Object.keys(peerAudioNodes).forEach(applyRemoteVolume);
+        }
+
+        function closePeer(peerId) {
+            if (peerConnections[peerId]) {
+                try { peerConnections[peerId].close(); } catch (_) {}
+                delete peerConnections[peerId];
+            }
+            if (peerAudioNodes[peerId]) {
+                try {
+                    peerAudioNodes[peerId].audioEl.srcObject = null;
+                    peerAudioNodes[peerId].audioEl.remove();
+                } catch (_) {}
+                delete peerAudioNodes[peerId];
+            }
+            delete peerStreams[peerId];
+            delete pendingIceCandidates[peerId];
+            renderVoiceStage();
+        }
+
+        function closeAllPeers() {
+            Object.keys(peerConnections).forEach(closePeer);
+        }
+
+        // ==================== KAMERA & EKRAN PAYLAŞIMI ====================
+        async function toggleCamera() {
+            if (state.isCamOn) {
+                stopCamera(false);
+                return;
+            }
+            if (!state.activeVoiceChannel) return;
+            try {
+                localCamStream = await navigator.mediaDevices.getUserMedia({ video: { facingMode: 'user' }, audio: false });
+                state.isCamOn = true;
+                updateSelfUI();
+                renderVoiceStage();
+                await renegotiateAllPeers();
+            } catch (err) {
+                showToast('Kamera erişimi alınamadı.');
+            }
+        }
+
+        function stopCamera(silent = false) {
+            if (localCamStream) {
+                localCamStream.getTracks().forEach(t => t.stop());
+                localCamStream = null;
+            }
+            state.isCamOn = false;
+            updateSelfUI();
+            if (!silent) {
+                renderVoiceStage();
+                renegotiateAllPeers();
+            }
+        }
+
+        async function toggleScreenShare() {
+            if (state.isScreenOn) {
+                stopScreenShare(false);
+                return;
+            }
+            if (!state.activeVoiceChannel || !navigator.mediaDevices || !navigator.mediaDevices.getDisplayMedia) {
+                showToast('Bu cihazda ekran paylaşımı desteklenmiyor.');
+                return;
+            }
+            try {
+                localScreenStream = await navigator.mediaDevices.getDisplayMedia({ video: true, audio: false });
+                state.isScreenOn = true;
+                const vTrack = localScreenStream.getVideoTracks()[0];
+                if (vTrack) {
+                    vTrack.addEventListener('ended', () => stopScreenShare(false));
+                }
+                updateSelfUI();
+                renderVoiceStage();
+                await renegotiateAllPeers();
+                openScreenFullscreen(localScreenStream, `${state.username} — Ekran Yayını`);
+            } catch (err) {
+                // Kullanıcı iptal ettiyse sessiz kal
+            }
+        }
+
+        function stopScreenShare(silent = false) {
+            if (localScreenStream) {
+                localScreenStream.getTracks().forEach(t => t.stop());
+                localScreenStream = null;
+            }
+            state.isScreenOn = false;
+            updateSelfUI();
+            if (!silent) {
+                renderVoiceStage();
+                renegotiateAllPeers();
+            }
+        }
+
+        // ==================== SES SAHNESİ ÇİZİMİ ====================
+        function renderVoiceStage() {
+            if (state.currentView !== 'voice' || !state.activeVoiceChannel) return;
+            const stage = $('voiceStage');
+            const membersInVoice = getOnlineMembers().filter(m => m.voiceChannel === state.activeVoiceChannel);
+
+            // Kendimizi mutlaka listeye dahil et
+            if (!membersInVoice.some(m => m.id === state.clientId)) {
+                membersInVoice.unshift({
+                    id: state.clientId,
+                    username: state.username,
+                    avatarColor: state.avatarColor,
+                    isAdmin: state.isAdmin,
+                    isMuted: state.isMuted,
+                    isDeafened: state.isDeafened,
+                    forceMuted: state.forceMuted,
+                    isSpeaking: state.isSpeaking
+                });
+            }
+
+            stage.innerHTML = '';
+            membersInVoice.forEach(m => {
+                const isSelf = m.id === state.clientId;
+                const card = document.createElement('div');
+                card.className = `voice-card ${m.isSpeaking ? 'speaking' : ''}`;
+                card.dataset.peerId = m.id;
+
+                let videoStream = null;
+                if (isSelf) {
+                    videoStream = localScreenStream || localCamStream || null;
+                } else if (peerStreams[m.id] && peerStreams[m.id].getVideoTracks().some(t => t.readyState === 'live')) {
+                    videoStream = peerStreams[m.id];
+                }
+
+                if (videoStream) {
+                    const vid = document.createElement('video');
+                    vid.autoplay = true;
+                    vid.playsInline = true;
+                    vid.muted = true;
+                    vid.srcObject = videoStream;
+                    vid.addEventListener('click', (e) => {
+                        e.stopPropagation();
+                        dismissedFsTracks.delete(videoStream.getVideoTracks()[0]?.id);
+                        openScreenFullscreen(videoStream, `${m.username} — Canlı Yayın`);
+                    });
+                    card.appendChild(vid);
+                } else {
+                    const av = document.createElement('div');
+                    av.className = 'voice-card-avatar';
+                    av.style.background = m.avatarColor || '#007aff';
+                    av.textContent = (m.username || '?').charAt(0).toUpperCase();
+                    card.appendChild(av);
+                }
+
+                const badges = document.createElement('div');
+                badges.className = 'voice-card-badges';
+                if (m.isMuted || m.forceMuted) {
+                    badges.innerHTML += `<span class="voice-badge-pill" title="Mikrofon Kapalı">🔇</span>`;
+                }
+                if (m.isDeafened) {
+                    badges.innerHTML += `<span class="voice-badge-pill" title="Sağırlaştırıldı">🔕</span>`;
+                }
+                card.appendChild(badges);
+
+                const label = document.createElement('div');
+                label.className = 'voice-card-label';
+                label.textContent = `${m.isAdmin ? '👑 ' : ''}${m.username}${isSelf ? ' (Sen)' : ''}`;
+                card.appendChild(label);
+
+                if (!isSelf) {
+                    card.addEventListener('click', () => openUserModal(m.id));
+                }
+
+                stage.appendChild(card);
+            });
+        }
+
+        // ==================== MİKROFON / SAĞIRLAŞTIR / BAS-KONUŞ ====================
+        function toggleMute() {
+            if (state.forceMuted) {
+                showToast('Mikrofonunuz yönetici tarafından kilitli.');
+                return;
+            }
+            state.isMuted = !state.isMuted;
+            if (!state.isMuted && state.isDeafened) {
+                state.isDeafened = false;
+                applyAllRemoteVolumes();
+            }
+            applyMicTrackState();
+            updateSelfUI();
+            if (db && !$('appScreen').classList.contains('hidden')) {
+                membersCol().doc(state.clientId).update({ isMuted: state.isMuted, isDeafened: state.isDeafened }).catch(() => {});
+            }
+        }
+
+        function toggleDeafen() {
+            state.isDeafened = !state.isDeafened;
+            applyMicTrackState();
+            applyAllRemoteVolumes();
+            updateSelfUI();
+            if (db && !$('appScreen').classList.contains('hidden')) {
+                membersCol().doc(state.clientId).update({ isDeafened: state.isDeafened }).catch(() => {});
+            }
+        }
+
+        function setPtt(active) {
+            if (state.inputMode !== 'ptt') return;
+            state.pttActive = active;
+            $('pttHoldBtn').classList.toggle('active', active);
+            applyMicTrackState();
+        }
+
+        // ==================== YÖNETİCİ İŞLEMLERİ ====================
+        async function adminToggleForceMute(targetId) {
+            const m = state.members[targetId];
+            if (!m || !state.isAdmin) return;
+            try {
+                await membersCol().doc(targetId).update({ forceMuted: !m.forceMuted });
+                showToast(!m.forceMuted ? `${m.username} zorla susturuldu.` : `${m.username} susturması kaldırıldı.`);
+            } catch (_) {}
+        }
+
+        async function adminMoveToVoice(targetId, channelId) {
+            const m = state.members[targetId];
+            if (!m || !state.isAdmin || !channelId) return;
+            const ch = state.voiceChannels.find(c => c.id === channelId);
+            try {
+                await membersCol().doc(targetId).update({
+                    moveVoiceCmd: {
+                        id: generateId('mv'),
+                        channelId,
+                        by: state.username
+                    }
+                });
+                showToast(`${m.username}, "${ch ? ch.name : channelId}" kanalına gönderildi.`);
+            } catch (_) {}
+        }
+
+        async function adminKickVoice(targetId) {
+            const m = state.members[targetId];
+            if (!m || !state.isAdmin || targetId === state.clientId) return;
+            try {
+                await membersCol().doc(targetId).update({
+                    voiceChannel: null,
+                    kickVoiceCmd: {
+                        id: generateId('kv'),
+                        by: state.username
+                    }
+                });
+                showToast(`${m.username} ses kanalından çıkarıldı.`);
+            } catch (_) {}
+        }
+
+        async function adminKickServer(targetId) {
+            const m = state.members[targetId];
+            if (!m || !state.isAdmin || targetId === state.clientId) return;
+            try {
+                await membersCol().doc(targetId).update({
+                    voiceChannel: null,
+                    kickServerCmd: {
+                        id: generateId('ks'),
+                        by: state.username
+                    }
+                });
+                showToast(`${m.username} sunucudan atıldı.`);
+                closeAllModals();
+            } catch (_) {}
+        }
+
+        async function adminDeleteChannel(type, chId) {
+            if (!state.isAdmin) return;
+            try {
+                if (type === 'text') {
+                    const updated = state.textChannels.filter(c => c.id !== chId);
+                    await serverRef().update({ textChannels: updated });
+                } else {
+                    const updated = state.voiceChannels.filter(c => c.id !== chId);
+                    await serverRef().update({ voiceChannels: updated });
+                }
+                showToast('Kanal silindi.');
+            } catch (_) {}
+        }
+
+        function renderAdminMembers() {
+            const list = $('adminMembersList');
+            const online = getOnlineMembers().filter(m => m.id !== state.clientId);
+            if (!online.length) {
+                list.innerHTML = `<div style="font-size:13px; color:var(--text-muted); text-align:center; padding:12px;">Şu an başka çevrimiçi üye yok.</div>`;
+                return;
+            }
+
+            const voiceOpts = state.voiceChannels.map(c => `<option value="${escapeHTML(c.id)}">🔊 ${escapeHTML(c.name)}</option>`).join('');
+            list.innerHTML = online.map(m => `
+                <div class="admin-member-card" data-uid="${escapeHTML(m.id)}">
+                    <div class="admin-member-top">
+                        <div style="display:flex; align-items:center; gap:8px;">
+                            <div class="mini-avatar" style="background:${escapeHTML(m.avatarColor || '#007aff')};">
+                                ${escapeHTML((m.username || '?').charAt(0).toUpperCase())}
+                            </div>
+                            <span style="font-weight:600;">${m.isAdmin ? '👑 ' : ''}${escapeHTML(m.username)}</span>
+                        </div>
+                        <span style="font-size:11.5px; color:var(--text-secondary);">${m.voiceChannel ? 'Seste' : 'Çevrimiçi'}</span>
+                    </div>
+                    <div class="admin-member-actions">
+                        <select class="mac-select adm-move-sel">${voiceOpts}</select>
+                        <button type="button" class="chip-action primary adm-move-btn">Sese Ekle</button>
+                        <button type="button" class="chip-action adm-mute-btn">${m.forceMuted ? '🔊 Kilidi Aç' : '🔇 Sustur'}</button>
+                        ${m.voiceChannel ? `<button type="button" class="chip-action danger adm-kickv-btn">Sesten At</button>` : ''}
+                        <button type="button" class="chip-action danger adm-kicks-btn">Sunucudan At</button>
+                    </div>
+                </div>
+            `).join('');
+
+            list.querySelectorAll('.admin-member-card').forEach(card => {
+                const uid = card.dataset.uid;
+                card.querySelector('.adm-move-btn').addEventListener('click', () => {
+                    const chId = card.querySelector('.adm-move-sel').value;
+                    adminMoveToVoice(uid, chId);
+                });
+                card.querySelector('.adm-mute-btn').addEventListener('click', () => adminToggleForceMute(uid));
+                const kvBtn = card.querySelector('.adm-kickv-btn');
+                if (kvBtn) kvBtn.addEventListener('click', () => adminKickVoice(uid));
+                card.querySelector('.adm-kicks-btn').addEventListener('click', () => adminKickServer(uid));
+            });
+        }
+
+        function openAddMemberToVoiceModal(chId) {
+            const ch = state.voiceChannels.find(c => c.id === chId);
+            $('addToVoiceTitle').textContent = `"${ch ? ch.name : chId}" Kanalına Üye Ekle`;
+            const candidates = getOnlineMembers().filter(m => m.id !== state.clientId && m.voiceChannel !== chId);
+            const list = $('addToVoiceList');
+
+            if (!candidates.length) {
+                list.innerHTML = `<div style="text-align:center; color:var(--text-muted); padding:10px;">Eklenebilecek başka çevrimiçi üye yok.</div>`;
+            } else {
+                list.innerHTML = candidates.map(m => `
+                    <div class="setting-row">
+                        <div style="display:flex; align-items:center; gap:9px;">
+                            <div class="mini-avatar" style="background:${escapeHTML(m.avatarColor || '#007aff')};">
+                                ${escapeHTML((m.username || '?').charAt(0).toUpperCase())}
+                            </div>
+                            <span style="font-weight:600;">${m.isAdmin ? '👑 ' : ''}${escapeHTML(m.username)}</span>
+                        </div>
+                        <button type="button" class="chip-action primary quick-add-voice" data-uid="${escapeHTML(m.id)}">Ekle</button>
+                    </div>
+                `).join('');
+
+                list.querySelectorAll('.quick-add-voice').forEach(btn => {
+                    btn.addEventListener('click', () => {
+                        adminMoveToVoice(btn.dataset.uid, chId);
+                        $('addMemberToVoiceModal').classList.add('hidden');
+                    });
+                });
+            }
+            $('addMemberToVoiceModal').classList.remove('hidden');
+        }
+
+        function openUserModal(memberId) {
+            if (memberId === state.clientId) return;
+            const m = state.members[memberId];
+            if (!m) return;
+
+            state.selectedUserId = memberId;
+            $('userModalTitle').textContent = `${m.isAdmin ? '👑 ' : ''}${m.username}`;
+
+            const vol = state.peerVolumes[memberId] ?? 100;
+            $('peerVolSlider').value = vol;
+            $('peerVolLabel').textContent = `${vol}%`;
+            $('peerLocalMuteToggle').checked = !!state.peerMuted[memberId];
+
+            const adminBox = $('userModalAdminBox');
+            if (state.isAdmin) {
+                adminBox.classList.remove('hidden');
+                $('userModalMoveSelect').innerHTML = state.voiceChannels
+                    .map(c => `<option value="${escapeHTML(c.id)}">🔊 ${escapeHTML(c.name)}</option>`).join('');
+                $('userModalForceMuteBtn').textContent = m.forceMuted ? '🔊 Kilidi Aç' : '🔇 Zorla Sustur';
+                $('userModalKickVoiceBtn').classList.toggle('hidden', !m.voiceChannel);
+            } else {
+                adminBox.classList.add('hidden');
+            }
+
+            $('userModal').classList.remove('hidden');
+        }
+
+        // ==================== TAM EKRAN YAYIN YÖNETİCİSİ ====================
+        let currentFsStream = null;
+        let currentFsTrackId = null;
+        const dismissedFsTracks = new Set();
+
+        function openScreenFullscreen(stream, label) {
+            const overlay = $('screenFullscreenOverlay');
+            const fsVideo = $('screenFullscreenVideo');
+            if (!stream || !overlay || !fsVideo) return;
+            const vTrack = stream.getVideoTracks().find(t => t.readyState === 'live');
+            if (!vTrack) return;
+
+            currentFsStream = stream;
+            currentFsTrackId = vTrack.id;
+            $('fsTitleText').textContent = label || 'Canlı Ekran Yayını';
+            fsVideo.muted = true;
+            if (fsVideo.srcObject !== stream) fsVideo.srcObject = stream;
+            overlay.classList.remove('hidden');
+            fsVideo.play().catch(() => {});
+
+            vTrack.addEventListener('ended', () => {
+                if (currentFsTrackId === vTrack.id) closeScreenFullscreen(false);
+                dismissedFsTracks.delete(vTrack.id);
+            }, { once: true });
+        }
+
+        function closeScreenFullscreen(markDismissed = true) {
+            if (markDismissed && currentFsTrackId) {
+                dismissedFsTracks.add(currentFsTrackId);
+            }
+            try {
+                if (document.fullscreenElement) document.exitFullscreen().catch(() => {});
+                else if (document.webkitFullscreenElement && document.webkitExitFullscreen) document.webkitExitFullscreen();
+            } catch (_) {}
+            $('screenFullscreenVideo').srcObject = null;
+            $('screenFullscreenOverlay').classList.add('hidden');
+            currentFsStream = null;
+            currentFsTrackId = null;
+        }
+
+        // Karşı taraftan gelen canlı ekran/video yayınını otomatik tam ekran aç
+        setInterval(() => {
+            const overlay = $('screenFullscreenOverlay');
+            if (!state.activeVoiceChannel) {
+                if (!overlay.classList.contains('hidden')) closeScreenFullscreen(false);
+                return;
+            }
+            if (!overlay.classList.contains('hidden') && currentFsStream) {
+                const live = currentFsStream.getVideoTracks().some(t => t.readyState === 'live');
+                if (!live) closeScreenFullscreen(false);
+                return;
+            }
+            for (const [peerId, stream] of Object.entries(peerStreams)) {
+                if (!stream || !stream.getVideoTracks) continue;
+                const vTrack = stream.getVideoTracks().find(t => t.readyState === 'live');
+                if (!vTrack || dismissedFsTracks.has(vTrack.id)) continue;
+                const member = state.members[peerId];
+                if (member && member.voiceChannel === state.activeVoiceChannel) {
+                    openScreenFullscreen(stream, `${member.username || 'Üye'} — Canlı Yayın`);
+                    break;
+                }
+            }
+        }, 900);
+
+        // ==================== MOBİL ÇEKMECELER & MODALLAR ====================
+        function closeDrawers() {
+            $('leftSidebar').classList.remove('open');
+            $('membersSidebar').classList.remove('open');
+            $('drawerBackdrop').classList.add('hidden');
+        }
+
+        function closeAllModals() {
+            ['settingsModal', 'userModal', 'adminModal', 'addMemberToVoiceModal', 'newChannelModal', 'voiceMoveInviteModal']
+                .forEach(id => $(id).classList.add('hidden'));
+        }
+
+        // ==================== OLAY DİNLEYİCİLERİ ====================
+        $('loginForm').addEventListener('submit', handleLogin);
+        $('chatForm').addEventListener('submit', sendMessage);
+        $('voiceChatForm').addEventListener('submit', sendVoiceMessage);
+        $('toggleVoiceChatBtn').addEventListener('click', () => {
+            const box = $('voiceChatBox');
+            const collapsed = box.classList.toggle('collapsed');
+            $('toggleVoiceChatBtn').textContent = collapsed ? '▴' : '▾';
+        });
+
+        $('logoutBtn').addEventListener('click', () => logoutFromServer(''));
+        $('macRedExitBtn').addEventListener('click', () => {
+            if (state.activeVoiceChannel) {
+                leaveVoiceChannel(false);
+            } else {
+                logoutFromServer('');
+            }
+        });
+        $('sidebarDisconnectBtn').addEventListener('click', () => leaveVoiceChannel(false));
+        $('dockDisconnectBtn').addEventListener('click', () => leaveVoiceChannel(false));
+
+        $('selfMuteBtn').addEventListener('click', toggleMute);
+        $('dockMuteBtn').addEventListener('click', toggleMute);
+        $('selfDeafenBtn').addEventListener('click', toggleDeafen);
+        $('dockDeafenBtn').addEventListener('click', toggleDeafen);
+        $('dockCamBtn').addEventListener('click', toggleCamera);
+        $('dockScreenBtn').addEventListener('click', toggleScreenShare);
+
+        $('openSettingsBtn').addEventListener('click', () => {
+            populateMicDevices();
+            $('settingsModal').classList.remove('hidden');
+        });
+        $('dockSettingsBtn').addEventListener('click', () => {
+            populateMicDevices();
+            $('settingsModal').classList.remove('hidden');
+        });
+
+        $('openAdminPanelBtn').addEventListener('click', () => {
+            if (!state.isAdmin) return;
+            renderAdminMembers();
+            $('adminModal').classList.remove('hidden');
+        });
+
+        $('toggleLeftDrawerBtn').addEventListener('click', () => {
+            const open = !$('leftSidebar').classList.contains('open');
+            closeDrawers();
+            if (open) {
+                $('leftSidebar').classList.add('open');
+                $('drawerBackdrop').classList.remove('hidden');
+            }
+        });
+
+        $('toggleMembersBtn').addEventListener('click', () => {
+            if (window.innerWidth <= 768) {
+                const open = !$('membersSidebar').classList.contains('open');
+                closeDrawers();
+                if (open) {
+                    $('membersSidebar').classList.add('open');
+                    $('drawerBackdrop').classList.remove('hidden');
+                }
+            } else {
+                $('membersSidebar').classList.toggle('hidden');
+            }
+        });
+        $('drawerBackdrop').addEventListener('click', closeDrawers);
+
+        // Modal kapatma butonları
+        document.querySelectorAll('[data-close]').forEach(btn => {
+            btn.addEventListener('click', () => $(btn.dataset.close).classList.add('hidden'));
+        });
+        document.querySelectorAll('.modal-backdrop').forEach(bg => {
+            bg.addEventListener('click', (e) => {
+                if (e.target === bg) bg.classList.add('hidden');
+            });
+        });
+
+        // Ses Ayarları olayları
+        $('masterVolSlider').addEventListener('input', (e) => {
+            state.masterVolume = Number(e.target.value);
+            $('masterVolLabel').textContent = `${state.masterVolume}%`;
+            applyAllRemoteVolumes();
+        });
+        $('noiseSuppressionToggle').addEventListener('change', (e) => {
+            state.noiseSuppression = e.target.checked;
+            if (localRawStream) {
+                localRawStream.getAudioTracks().forEach(t => {
+                    t.applyConstraints({ noiseSuppression: state.noiseSuppression, echoCancellation: state.echoCancellation }).catch(() => {});
+                });
+            }
+        });
+        $('echoCancellationToggle').addEventListener('change', (e) => {
+            state.echoCancellation = e.target.checked;
+            if (localRawStream) {
+                localRawStream.getAudioTracks().forEach(t => {
+                    t.applyConstraints({ noiseSuppression: state.noiseSuppression, echoCancellation: state.echoCancellation }).catch(() => {});
+                });
+            }
+        });
+
+        // Kullanıcı Modalı olayları
+        $('peerVolSlider').addEventListener('input', (e) => {
+            if (!state.selectedUserId) return;
+            const v = Number(e.target.value);
+            state.peerVolumes[state.selectedUserId] = v;
+            $('peerVolLabel').textContent = `${v}%`;
+            applyRemoteVolume(state.selectedUserId);
+        });
+        $('peerLocalMuteToggle').addEventListener('change', (e) => {
+            if (!state.selectedUserId) return;
+            state.peerMuted[state.selectedUserId] = e.target.checked;
+            applyRemoteVolume(state.selectedUserId);
+        });
+        $('userModalMoveBtn').addEventListener('click', () => {
+            if (state.selectedUserId) {
+                adminMoveToVoice(state.selectedUserId, $('userModalMoveSelect').value);
+                $('userModal').classList.add('hidden');
+            }
+        });
+        $('userModalForceMuteBtn').addEventListener('click', () => {
+            if (state.selectedUserId) adminToggleForceMute(state.selectedUserId);
+        });
+        $('userModalKickVoiceBtn').addEventListener('click', () => {
+            if (state.selectedUserId) {
+                adminKickVoice(state.selectedUserId);
+                $('userModal').classList.add('hidden');
+            }
+        });
+        $('userModalKickServerBtn').addEventListener('click', () => {
+            if (state.selectedUserId) adminKickServer(state.selectedUserId);
+        });
+
+        // Yönetici Paneli olayları
+        $('toggleServerLockBtn').addEventListener('click', async () => {
+            if (!state.isAdmin) return;
+            try {
+                await serverRef().update({ locked: !state.serverLocked });
+                showToast(!state.serverLocked ? 'Sunucu kilitlendi.' : 'Sunucu kilidi açıldı.');
+            } catch (_) {}
+        });
+        $('toggleVoiceLockBtn').addEventListener('click', async () => {
+            if (!state.isAdmin) return;
+            try {
+                await serverRef().update({ voiceAdminOnly: !state.voiceAdminOnly });
+                showToast(!state.voiceAdminOnly ? 'Sese sadece yöneticiler ekleyebilir.' : 'Herkes ses kanalına girebilir.');
+            } catch (_) {}
+        });
+        $('clearChatBtn').addEventListener('click', async () => {
+            if (!state.isAdmin) return;
+            try {
+                const targetCol = (state.currentView === 'voice' && state.activeVoiceChannel)
+                    ? `voice_${state.activeVoiceChannel}`
+                    : state.activeTextChannel;
+                const snap = await messagesCol(targetCol).get();
+                await Promise.all(snap.docs.map(d => d.ref.delete()));
+                showToast('Sohbet temizlendi.');
+            } catch (_) {}
+        });
+
+        // Yeni Kanal Modalı
+        $('addTextChBtn').addEventListener('click', () => {
+            state.newChannelType = 'text';
+            $('newChannelModalTitle').textContent = 'Yeni Metin Kanalı';
+            $('newChannelNameInput').value = '';
+            $('newChannelModal').classList.remove('hidden');
+        });
+        $('addVoiceChBtn').addEventListener('click', () => {
+            state.newChannelType = 'voice';
+            $('newChannelModalTitle').textContent = 'Yeni Ses Kanalı';
+            $('newChannelNameInput').value = '';
+            $('newChannelModal').classList.remove('hidden');
+        });
+        $('newChannelForm').addEventListener('submit', async (e) => {
+            e.preventDefault();
+            if (!state.isAdmin) return;
+            const rawName = $('newChannelNameInput').value.trim();
+            if (!rawName) return;
+            const id = rawName.toLowerCase().replace(/[^a-z0-9çğıöşü]+/gi, '-').replace(/^-|-$/g, '') || generateId('ch');
+            try {
+                if (state.newChannelType === 'text') {
+                    await serverRef().update({ textChannels: [...state.textChannels, { id, name: rawName, isDefault: false }] });
+                } else {
+                    await serverRef().update({ voiceChannels: [...state.voiceChannels, { id, name: rawName, isDefault: false }] });
+                }
+                $('newChannelModal').classList.add('hidden');
+                showToast(`"${rawName}" kanalı oluşturuldu.`);
+            } catch (_) {}
+        });
+
+        // Yönetici Ses Davetini Kabul Et
+        $('acceptVoiceMoveBtn').addEventListener('click', async () => {
+            const chId = state.pendingMoveChannelId;
+            $('voiceMoveInviteModal').classList.add('hidden');
+            state.pendingMoveChannelId = null;
+            if (chId) await joinVoiceChannel(chId, true);
+        });
+
+        // Tam Ekran Butonları
+        $('fsNativeBtn').addEventListener('click', () => {
+            const overlay = $('screenFullscreenOverlay');
+            const fsVideo = $('screenFullscreenVideo');
+            try {
+                if (document.fullscreenElement || document.webkitFullscreenElement) {
+                    if (document.exitFullscreen) document.exitFullscreen().catch(() => {});
+                    else if (document.webkitExitFullscreen) document.webkitExitFullscreen();
+                } else if (overlay.requestFullscreen) {
+                    overlay.requestFullscreen().catch(() => {});
+                } else if (overlay.webkitRequestFullscreen) {
+                    overlay.webkitRequestFullscreen();
+                } else if (fsVideo.webkitEnterFullscreen) {
+                    fsVideo.webkitEnterFullscreen();
+                }
+            } catch (_) {}
+        });
+        $('fsMinimizeBtn').addEventListener('click', () => closeScreenFullscreen(true));
+
+        // Bas-Konuş (Mobil Dokunma + Klavye Boşluk) ve Kısayollar (M, D, ESC)
+        const pttBtn = $('pttHoldBtn');
+        pttBtn.addEventListener('mousedown', () => setPtt(true));
+        pttBtn.addEventListener('mouseup', () => setPtt(false));
+        pttBtn.addEventListener('mouseleave', () => setPtt(false));
+        pttBtn.addEventListener('touchstart', (e) => { e.preventDefault(); setPtt(true); }, { passive: false });
+        pttBtn.addEventListener('touchend', (e) => { e.preventDefault(); setPtt(false); }, { passive: false });
+
+        window.addEventListener('keydown', (e) => {
+            if (e.key === 'Escape' && !$('screenFullscreenOverlay').classList.contains('hidden')) {
+                closeScreenFullscreen(true);
+                return;
+            }
+            const tag = (e.target && e.target.tagName) || '';
+            if (tag === 'INPUT' || tag === 'TEXTAREA' || tag === 'SELECT') return;
+            if ($('appScreen').classList.contains('hidden')) return;
+
+            if (e.code === 'Space' && state.inputMode === 'ptt') {
+                e.preventDefault();
+                setPtt(true);
+            } else if (e.key.toLowerCase() === 'm') {
+                toggleMute();
+            } else if (e.key.toLowerCase() === 'd') {
+                toggleDeafen();
+            }
+        });
+        window.addEventListener('keyup', (e) => {
+            if (e.code === 'Space' && state.inputMode === 'ptt') setPtt(false);
+        });
+
+        // Ekran kilidi açıldığında sesi ve bağlantıyı otomatik tazele
+        function recoverVoiceOnVisible() {
+            if (document.visibilityState !== 'visible') return;
+            if (!db || $('appScreen').classList.contains('hidden')) return;
+            membersCol().doc(state.clientId).update({ lastSeen: Date.now() }).catch(() => {});
+            if (state.activeVoiceChannel) {
+                requestWakeLock();
+                if (audioCtx && audioCtx.state !== 'running') audioCtx.resume().catch(() => {});
+                Object.values(peerAudioNodes).forEach(node => {
+                    if (node && node.audioEl && node.audioEl.paused) node.audioEl.play().catch(() => {});
+                });
+                applyMicTrackState();
+                syncVoicePeers();
+            }
+        }
+        document.addEventListener('visibilitychange', recoverVoiceOnVisible);
+        window.addEventListener('pageshow', recoverVoiceOnVisible);
+
+        // Sayfa kapanırken temiz çıkış
+        window.addEventListener('beforeunload', () => {
+            if (db && !$('appScreen').classList.contains('hidden')) {
+                membersCol().doc(state.clientId).delete().catch(() => {});
+            }
+        });
+
+        // Başlangıç
+        $('usernameInput').value = state.username;
+        initColorPicker();
+    </script>
+</body>
+</html>
