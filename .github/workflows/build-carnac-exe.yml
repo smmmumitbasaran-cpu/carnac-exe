@@ -1,0 +1,134 @@
+steps:
+  - name: Dosyalari Al
+    uses: actions/checkout@v4
+
+  - name: Node.js Hazirla
+    uses: actions/setup-node@v4
+    with:
+      node-version: 20
+
+  - name: HTML ve Electron Dosyalarini Hazirla
+    shell: bash
+    run: |
+      if [ ! -f "index.html" ]; then
+        if [ -f "ozel_sohbet.html" ]; then
+          cp ozel_sohbet.html index.html
+        else
+          echo "HATA: Depoda index.html veya ozel_sohbet.html bulunamadi!"
+          exit 1
+        fi
+      fi
+
+      cat << 'EOF' > package.json
+      {
+        "name": "carnac-desktop",
+        "version": "1.0.0",
+        "description": "CARNAC Saydam Sesli ve Yazili Sohbet",
+        "main": "main.js",
+        "scripts": {
+          "start": "electron .",
+          "build": "electron-builder --win portable"
+        },
+        "build": {
+          "appId": "com.carnac.sohbet",
+          "productName": "CARNAC",
+          "win": {
+            "target": "portable"
+          },
+          "portable": {
+            "artifactName": "CARNAC.exe"
+          }
+        },
+        "devDependencies": {
+          "electron": "^31.0.0",
+          "electron-builder": "^24.13.3"
+        }
+      }
+      EOF
+
+      cat << 'EOF' > preload.js
+      const { contextBridge, ipcRenderer } = require('electron');
+
+      contextBridge.exposeInMainWorld('carnacDesktop', {
+        isElectron: true,
+        minimize: () => ipcRenderer.send('win-min'),
+        maximize: () => ipcRenderer.send('win-max'),
+        close: () => ipcRenderer.send('win-close'),
+        setAlwaysOnTop: (flag) => ipcRenderer.send('win-top', Boolean(flag))
+      });
+      EOF
+
+      cat << 'EOF' > main.js
+      const { app, BrowserWindow, ipcMain, session, desktopCapturer } = require('electron');
+      const path = require('path');
+
+      function createWindow() {
+        const win = new BrowserWindow({
+          width: 1180,
+          height: 760,
+          minWidth: 420,
+          minHeight: 540,
+          transparent: true,
+          frame: false,
+          backgroundColor: '#00000000',
+          hasShadow: false,
+          resizable: true,
+          webPreferences: {
+            preload: path.join(__dirname, 'preload.js'),
+            contextIsolation: true,
+            nodeIntegration: false
+          }
+        });
+
+        session.defaultSession.setPermissionRequestHandler((webContents, permission, callback) => {
+          callback(true);
+        });
+
+        session.defaultSession.setDisplayMediaRequestHandler((request, callback) => {
+          desktopCapturer.getSources({ types: ['screen'] })
+            .then((sources) => {
+              if (sources.length) {
+                callback({ video: sources[0], audio: 'loopback' });
+              } else {
+                callback({});
+              }
+            })
+            .catch(() => callback({}));
+        });
+
+        win.loadFile('index.html');
+
+        ipcMain.on('win-min', () => win.minimize());
+        ipcMain.on('win-max', () => {
+          if (win.isMaximized()) win.unmaximize();
+          else win.maximize();
+        });
+        ipcMain.on('win-close', () => win.close());
+        ipcMain.on('win-top', (event, flag) => {
+          win.setAlwaysOnTop(Boolean(flag), 'screen-saver');
+        });
+      }
+
+      app.whenReady().then(() => {
+        createWindow();
+        app.on('activate', () => {
+          if (BrowserWindow.getAllWindows().length === 0) createWindow();
+        });
+      });
+
+      app.on('window-all-closed', () => {
+        if (process.platform !== 'darwin') app.quit();
+      });
+      EOF
+
+  - name: Paketleri Kur ve CARNAC.exe Derle
+    shell: bash
+    run: |
+      npm install
+      npm run build
+
+  - name: CARNAC.exe Dosyasini Indirmeye Hazirla
+    uses: actions/upload-artifact@v4
+    with:
+      name: CARNAC-Windows-EXE
+      path: dist/CARNAC.exe
